@@ -106,6 +106,5 @@ burger.onclick = () => {
 };
 menu.addEventListener("click", e => { if (e.target.tagName === "A") menu.classList.remove("open"); });
 addEventListener("hashchange", route);
-
 render();
 route();
