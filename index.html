@@ -4,13 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AFRIKA AKILI</title>
-<meta name="description" content="Agence digitale : services, Academy, blog, espace client.">
+<meta name="description" content="Agence digitale africaine : communication, web, audiovisuel, IA, formations.">
+<link rel="icon" type="image/png" href="logo.png">
 <link rel="stylesheet" href="style.css">
 <script src="app.js" defer></script>
 </head>
 <body>
 <header class="top">
-  <a class="logo" href="#accueil">AFRIKA <span>AKILI</span></a>
+  <a class="logo" href="#accueil"><img src="logo.png" alt="" width="40" height="40"><span>AFRIKA <b>AKILI</b></span></a>
   <nav id="menu" aria-label="Menu">
     <a href="#accueil" data-i18n="nav_home"></a>
     <a href="#agence" data-i18n="nav_agency"></a>
@@ -30,33 +31,76 @@
 </header>
 
 <main>
-  <section id="accueil" class="hero">
-    <p class="kicker" data-i18n="hero_kicker"></p>
-    <h1 data-i18n="hero_title"></h1>
-    <p class="lead" data-i18n="hero_sub"></p>
-    <div class="actions">
-      <a class="btn" href="#contact" data-i18n="cta_quote"></a>
-      <a class="btn ghost" href="#services" data-i18n="cta_services"></a>
+  <section class="view" id="v-accueil">
+    <div class="wrap hero">
+      <p class="kicker" data-i18n="hero_kicker"></p>
+      <h1 data-i18n="hero_title"></h1>
+      <p class="lead" data-i18n="hero_sub"></p>
+      <div class="actions">
+        <a class="btn" href="#contact" data-i18n="cta_quote"></a>
+        <a class="btn ghost" href="#services" data-i18n="cta_services"></a>
+      </div>
     </div>
-    <div id="scene" class="scene" aria-hidden="true"></div>
+
+    <div class="wrap">
+      <h2 data-i18n="story_t"></h2>
+      <p data-i18n="story_p1"></p>
+      <p data-i18n="story_p2"></p>
+    </div>
+
+    <div class="wrap">
+      <h2 data-i18n="mission_t"></h2>
+      <p class="lead" data-i18n="mission_p"></p>
+      <ul class="cards" id="verbs"></ul>
+      <h2 class="sp" data-i18n="vision_t"></h2>
+      <p class="lead" data-i18n="vision_p"></p>
+      <p class="values" id="values"></p>
+    </div>
+
+    <div class="wrap">
+      <h2 data-i18n="nav_services"></h2>
+      <ul class="cards" id="teaser"></ul>
+      <p><a class="btn ghost" href="#services" data-i18n="all_services"></a></p>
+    </div>
+
+    <div class="wrap">
+      <div id="scene" class="scene" aria-hidden="true"><span data-i18n="scene_soon"></span></div>
+      <p class="welcome" data-i18n="welcome"></p>
+      <div id="map" class="scene map" aria-hidden="true"><span data-i18n="map_soon"></span></div>
+    </div>
   </section>
-  <section id="agence"><h2 data-i18n="nav_agency"></h2><p data-i18n="soon"></p></section>
-  <section id="services">
-    <h2 data-i18n="nav_services"></h2>
-    <p data-i18n="services_intro"></p>
-    <ul id="serviceList" class="cards"></ul>
+
+  <section class="view" id="v-agence" hidden><div class="wrap"><h2 data-i18n="nav_agency"></h2><p data-i18n="soon"></p></div></section>
+
+  <section class="view" id="v-services" hidden>
+    <div class="wrap">
+      <h2 data-i18n="nav_services"></h2>
+      <p data-i18n="services_intro"></p>
+      <ul class="cards" id="serviceList"></ul>
+      <p><a class="btn" href="#contact" data-i18n="cta_quote"></a></p>
+    </div>
   </section>
-  <section id="projets"><h2 data-i18n="nav_projects"></h2><p data-i18n="soon"></p></section>
-  <section id="ressources"><h2 data-i18n="nav_resources"></h2><p data-i18n="soon"></p></section>
-  <section id="academy"><h2 data-i18n="nav_academy"></h2><p data-i18n="soon"></p></section>
-  <section id="games"><h2 data-i18n="nav_games"></h2><p data-i18n="soon"></p></section>
-  <section id="blog"><h2 data-i18n="nav_blog"></h2><p data-i18n="soon"></p></section>
-  <section id="contact"><h2 data-i18n="nav_contact"></h2><p data-i18n="contact_p"></p></section>
+
+  <section class="view" id="v-projets" hidden><div class="wrap"><h2 data-i18n="nav_projects"></h2><p data-i18n="soon"></p></div></section>
+  <section class="view" id="v-ressources" hidden><div class="wrap"><h2 data-i18n="nav_resources"></h2><p data-i18n="soon"></p></div></section>
+  <section class="view" id="v-academy" hidden><div class="wrap"><h2 data-i18n="nav_academy"></h2><p data-i18n="soon"></p></div></section>
+  <section class="view" id="v-games" hidden><div class="wrap"><h2 data-i18n="nav_games"></h2><p data-i18n="soon"></p></div></section>
+  <section class="view" id="v-blog" hidden><div class="wrap"><h2 data-i18n="nav_blog"></h2><p data-i18n="soon"></p></div></section>
+
+  <section class="view" id="v-contact" hidden>
+    <div class="wrap">
+      <h2 data-i18n="nav_contact"></h2>
+      <p data-i18n="contact_p"></p>
+      <p><a class="btn" href="https://wa.me/2290152982863" target="_blank" rel="noopener" data-i18n="wa_label"></a></p>
+    </div>
+  </section>
 </main>
+
 <footer>
   <span>&copy; 2026 AFRIKA AKILI</span>
   <a class="aa" href="#" title="Admin" aria-label="Admin">AA</a>
 </footer>
-<a class="wa" href="https://wa.me/22900000000" target="_blank" rel="noopener" data-i18n-aria="wa_label">WhatsApp</a>
+
+<a class="wa" href="https://wa.me/2290152982863" target="_blank" rel="noopener" data-i18n-aria="wa_label">WhatsApp</a>
 </body>
 </html>
