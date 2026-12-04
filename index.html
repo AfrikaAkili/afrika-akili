@@ -8,6 +8,8 @@
 <link rel="icon" type="image/png" href="logo.png">
 <link rel="stylesheet" href="style.css">
 <script src="app.js" defer></script>
+<script src="africa.js" defer></script>
+<script src="map3d.js" defer></script>
 </head>
 <body>
 <header class="top">
@@ -32,13 +34,15 @@
 
 <main>
   <section class="view" id="v-accueil">
-    <div class="wrap hero">
-      <p class="kicker" data-i18n="hero_kicker"></p>
-      <h1 data-i18n="hero_title"></h1>
-      <p class="lead" data-i18n="hero_sub"></p>
-      <div class="actions">
-        <a class="btn" href="#contact" data-i18n="cta_quote"></a>
-        <a class="btn ghost" href="#services" data-i18n="cta_services"></a>
+    <div class="hero3d" id="hero3d">
+      <div class="wrap hero">
+        <p class="kicker" data-i18n="hero_kicker"></p>
+        <h1 data-i18n="hero_title"></h1>
+        <p class="lead" data-i18n="hero_sub"></p>
+        <div class="actions">
+          <a class="btn" href="#contact" data-i18n="cta_quote"></a>
+          <a class="btn ghost" href="#services" data-i18n="cta_services"></a>
+        </div>
       </div>
     </div>
 
@@ -66,7 +70,6 @@
     <div class="wrap">
       <div id="scene" class="scene" aria-hidden="true"><span data-i18n="scene_soon"></span></div>
       <p class="welcome" data-i18n="welcome"></p>
-      <div id="map" class="scene map" aria-hidden="true"><span data-i18n="map_soon"></span></div>
     </div>
   </section>
 
