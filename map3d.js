@@ -3,7 +3,7 @@
   var CYAN = "#19d3f3", BLUE = "#3d7bff", ORANGE = "#ff8a1f", GOLD = "#e0b44a";
   var H0 = 3.4;              /* épaisseur du bloc */
   var KX = 0.96;             /* longitude en unités */
-  var HUB = { name: "Cotonou", lon: 2.42, lat: 6.37 };
+  var HUB = { name: "Bénin", lon: 2.42, lat: 6.37 };
   var CITIES = [
     ["Dakar", -17.47, 14.69, 1], ["Abidjan", -4.02, 5.35, 1], ["Bamako", -8.0, 12.64, 0], ["Casablanca", -7.59, 33.57, 1],
     ["Tunis", 10.18, 36.8, 0], ["Le Caire", 31.24, 30.04, 1], ["Khartoum", 32.5, 15.5, 0], ["Addis-Abeba", 38.75, 9.03, 1],
