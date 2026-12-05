@@ -1,3 +1,49 @@
+:root{--blue:#1f5bff;--cyan:#19d3f3;--gold:#d4a63a;--night:#0a1330;
+--bg:#fff;--text:#0a1330;--soft:#eef1f6;--line:#d6dce8;--head:rgba(255,255,255,.92)}
+[data-theme="dim"]{--bg:#e9e6de;--text:#1d2433;--soft:#dedacf;--line:#c9c4b6;--head:rgba(233,230,222,.94)}
+[data-theme="dark"]{--bg:#0a1330;--text:#e8eefc;--soft:#12204a;--line:#223468;--head:rgba(10,19,48,.94)}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;font:16px/1.6 system-ui,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--text)}
+a{color:inherit}
+.top{position:sticky;top:0;z-index:10;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 16px;background:var(--head);border-bottom:1px solid var(--line)}
+.logo{display:flex;align-items:center;gap:8px;font-weight:800;text-decoration:none;letter-spacing:.5px}
+.logo img{border-radius:50%;display:block}
+.logo b{color:var(--blue)}
+nav{display:flex;gap:14px;font-size:14px}
+nav a{text-decoration:none;padding:4px 0;border-bottom:2px solid transparent}
+nav a:hover{border-color:var(--cyan)}
+nav a.on{border-color:var(--blue);font-weight:600}
+.tools{display:flex;gap:6px}
+.tools button{background:var(--soft);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font:inherit;font-size:13px;cursor:pointer}
+#burger{display:none}
+.wrap{max-width:1000px;margin:0 auto;padding:40px 16px}
+h1{font-size:clamp(28px,6vw,50px);line-height:1.15;margin:.2em 0}
+h2{font-size:28px;margin:0 0 12px}
+h2.sp{margin-top:36px}
+.kicker{color:var(--blue);font-weight:700;text-transform:uppercase;font-size:13px;letter-spacing:1px;margin:0}
+.lead{font-size:18px;max-width:700px}
+.hero{padding-top:56px}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin:20px 0}
+.btn{display:inline-block;background:var(--blue);color:#fff;text-decoration:none;padding:12px 20px;border-radius:10px;font-weight:600}
+.btn.ghost{background:transparent;color:var(--text);border:1px solid var(--blue)}
+.cards{list-style:none;padding:0;margin:20px 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.cards li{background:var(--soft);border:1px solid var(--line);border-left:3px solid var(--cyan);border-radius:10px;padding:14px}
+.values{color:var(--gold);font-weight:600}
+.scene{min-height:260px;display:grid;place-items:center;text-align:center;padding:16px;border-radius:16px;color:#9fb4ff;background:linear-gradient(180deg,var(--night),#12307a);border:1px solid var(--line)}
+.welcome{font-size:20px;text-align:center;max-width:640px;margin:28px auto}
+footer{display:flex;justify-content:space-between;align-items:center;padding:20px 16px;border-top:1px solid var(--line);font-size:14px}
+.aa{opacity:.25;text-decoration:none;font-size:12px}
+.aa:hover{opacity:.8}
+.wa{position:fixed;right:16px;bottom:16px;z-index:20;background:#25d366;color:#fff;text-decoration:none;font-weight:700;padding:12px 16px;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+@media (max-width:820px){
+  #burger{display:block}
+  nav{display:none;position:absolute;top:100%;left:0;right:0;flex-direction:column;gap:0;background:var(--bg);border-bottom:1px solid var(--line)}
+  nav.open{display:flex}
+  nav a{padding:12px 16px}
+}
+
+/* carte d'Afrique en 3D, en haut de l'accueil */
 .hero3d{position:relative;overflow:hidden;min-height:640px;display:flex;align-items:center;background:linear-gradient(180deg,#02051a,#06143f 60%,#02061c);color:#e8eefc}
 .hero3d::after{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(90deg,rgba(3,8,34,.88) 0%,rgba(3,8,34,.55) 38%,rgba(3,8,34,0) 64%)}
 .hero3d .hero{position:relative;z-index:2;width:100%;padding-top:40px;padding-bottom:40px}
@@ -9,3 +55,7 @@
   .hero3d::after{background:linear-gradient(180deg,rgba(3,8,34,.9) 0%,rgba(3,8,34,.6) 42%,rgba(3,8,34,0) 62%)}
   .hero3d h1,.hero3d .lead{max-width:none}
 }
+
+/* ville numérique en 3D */
+.city3d{position:relative;height:640px;border-radius:16px;overflow:hidden;background:#02051a;border:1px solid var(--line)}
+@media (max-width:899px){.city3d{height:700px}}
