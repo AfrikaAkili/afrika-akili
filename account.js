@@ -78,6 +78,7 @@
 
   var sb = null;
   try { if (window.supabase && cfg.url && cfg.key) sb = window.supabase.createClient(cfg.url, cfg.key); } catch (e) { sb = null; }
+  window.AA_SB = sb;
   var cur = null, ready = false, next = "espace", cache = null, admFilter = "all";
 
   /* ----- styles propres aux comptes ----- */
