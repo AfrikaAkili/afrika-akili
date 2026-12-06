@@ -32,7 +32,9 @@
       err_rate: "Trop de tentatives. Réessaie dans quelques minutes.", err_generic: "Une erreur est survenue",
       err_fields: "Merci de remplir le service voulu et ton besoin (au moins quelques mots).",
       err_link: "Le lien doit commencer par http:// ou https://.", err_lib: "Le service de comptes n'est pas disponible pour le moment.",
-      signup_ok_login: "Compte créé. Connecte-toi pour continuer."
+      signup_ok_login: "Compte créé. Connecte-toi pour continuer.",
+      adm_t: "Administration : toutes les demandes", adm_all: "Toutes", adm_none: "Aucune demande dans ce filtre.", client_l: "Client",
+      step_ph: "Nouvelle étape (ex : maquette validée)", add_step: "Ajouter", del_step: "Supprimer", my_own: "Mes propres demandes"
     },
     en: {
       acc_login: "Log in", acc_space: "My account",
@@ -62,7 +64,9 @@
       err_rate: "Too many attempts. Try again in a few minutes.", err_generic: "Something went wrong",
       err_fields: "Please fill in the service wanted and your need (a few words at least).",
       err_link: "The link must start with http:// or https://.", err_lib: "The account service is not available right now.",
-      signup_ok_login: "Account created. Log in to continue."
+      signup_ok_login: "Account created. Log in to continue.",
+      adm_t: "Administration: all requests", adm_all: "All", adm_none: "No request in this filter.", client_l: "Client",
+      step_ph: "New step (e.g. mockup approved)", add_step: "Add", del_step: "Delete", my_own: "My own requests"
     }
   };
   function L() { return document.documentElement.lang === "en" ? "en" : "fr"; }
@@ -74,7 +78,7 @@
 
   var sb = null;
   try { if (window.supabase && cfg.url && cfg.key) sb = window.supabase.createClient(cfg.url, cfg.key); } catch (e) { sb = null; }
-  var cur = null, ready = false, next = "espace", cache = null;
+  var cur = null, ready = false, next = "espace", cache = null, admFilter = "all";
 
   /* ----- styles propres aux comptes ----- */
   var st = document.createElement("style");
@@ -101,6 +105,12 @@
     ".acc-steps{list-style:none;padding:0;margin:10px 0 0;font-size:14px}.acc-steps li{padding:3px 0 3px 22px;position:relative}" +
     ".acc-steps li:before{content:'';position:absolute;left:0;top:9px;width:11px;height:11px;border-radius:50%;border:2px solid var(--cyan)}" +
     ".acc-steps li.done:before{background:var(--cyan)}" +
+    ".acc-adm-t{margin-top:28px;padding-top:18px;border-top:2px solid var(--gold)}" +
+    ".acc-sel,.acc-in{padding:8px 10px;font:inherit;font-size:14px;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:8px}" +
+    ".acc-stp{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:3px 0;font-size:14px}.acc-stp input{margin-right:6px}" +
+    ".acc-x{border:0;background:none;color:#c0392b;cursor:pointer;font-weight:700;padding:2px 8px}" +
+    ".acc-add{display:flex;gap:8px;margin-top:10px}.acc-add .acc-in{flex:1;min-width:0}" +
+    ".acc-addb{border:1px solid var(--blue);background:var(--blue);color:#fff;border-radius:8px;padding:8px 14px;font:inherit;font-size:14px;font-weight:600;cursor:pointer}" +
     "@media (max-width:460px){.logo span{display:none}}";
   document.head.appendChild(st);
 
@@ -242,9 +252,9 @@
   });
 
   /* ----- espace client ----- */
-  async function loadEspace() {
+  async function loadEspace(quiet) {
     var body = $("esp-body");
-    body.textContent = t("loading");
+    if (!quiet) body.textContent = t("loading");
     try {
       var uid = cur.user.id;
       var p = await sb.from("profiles").select("full_name,contact_type,contact_value").eq("id", uid).maybeSingle();
@@ -255,7 +265,18 @@
         var s = await sb.from("order_steps").select("id,request_id,label,done").in("request_id", reqs.map(function (x) { return x.id; })).order("id");
         steps = s.data || [];
       }
-      cache = { profile: p.data || {}, admin: !!(a && a.data), reqs: reqs, steps: steps };
+      cache = { profile: p.data || {}, admin: !!(a && a.data), reqs: reqs, steps: steps, adm: null };
+      if (cache.admin) {
+        var ar = await sb.from("requests").select("id,user_id,kind,service,message,file_link,status,created_at").order("created_at", { ascending: false });
+        var ap = await sb.from("profiles").select("id,full_name,contact_type,contact_value");
+        var areqs = ar.data || [], asteps = [], pmap = {};
+        (ap.data || []).forEach(function (x) { pmap[x.id] = x; });
+        if (areqs.length) {
+          var as = await sb.from("order_steps").select("id,request_id,label,done").in("request_id", areqs.map(function (x) { return x.id; })).order("id");
+          asteps = as.data || [];
+        }
+        cache.adm = { reqs: areqs, steps: asteps, profs: pmap };
+      }
       drawEspace();
     } catch (e) { body.textContent = errText(e); }
   }
@@ -265,7 +286,7 @@
       esc(names[p.contact_type] || "") + " : " + esc(p.contact_value || "") +
       (c.admin ? '<span class="acc-tag">' + t("admin_tag") + "</span>" : "") + "</p></div>" +
       '<div class="acc-actions"><a class="btn" href="#devis">' + t("new_quote") + '</a><button class="btn ghost" id="esp-out" type="button">' + t("logout") + "</button></div></div>" +
-      "<h3>" + t("my_requests") + "</h3>";
+      (c.adm ? admHtml(c.adm) : "") + "<h3>" + t(c.adm ? "my_own" : "my_requests") + "</h3>";
     if (!c.reqs.length) html += "<p>" + t("none_yet") + "</p>";
     c.reqs.forEach(function (q) {
       var date = new Date(q.created_at).toLocaleDateString(L() === "en" ? "en-GB" : "fr-FR");
@@ -278,6 +299,66 @@
     body.innerHTML = html;
     $("esp-out").addEventListener("click", function () { if (sb) sb.auth.signOut().then(function () { cur = null; cache = null; applyTexts(); go("accueil"); }); });
   }
+
+
+  var STATUSES = ["en_attente", "confirme", "en_cours", "livre", "annule"];
+  function contactLink(type, val) {
+    var v = (val || "").trim();
+    if (type === "whatsapp") {
+      var d = v.replace(/\D/g, "");
+      if (!d) return esc(v);
+      if (d.indexOf("229") !== 0 && d.length === 10) d = "229" + d;
+      return '<a href="https://wa.me/' + d + '" target="_blank" rel="noopener noreferrer">WhatsApp ' + esc(v) + "</a>";
+    }
+    if (type === "telegram") {
+      var h = v.replace(/^@/, "").replace(/[^A-Za-z0-9_]/g, "");
+      return h ? '<a href="https://t.me/' + h + '" target="_blank" rel="noopener noreferrer">Telegram @' + h + "</a>" : esc(v);
+    }
+    return "Discord " + esc(v);
+  }
+  function admHtml(a) {
+    var list = a.reqs.filter(function (q) { return admFilter === "all" || q.status === admFilter; });
+    var html = '<h3 class="acc-adm-t">' + t("adm_t") + " (" + a.reqs.length + ")</h3>" +
+      '<p><select id="adm-filter" class="acc-sel"><option value="all">' + t("adm_all") + "</option>" +
+      STATUSES.map(function (x) { return '<option value="' + x + '"' + (x === admFilter ? " selected" : "") + ">" + t("st_" + x) + "</option>"; }).join("") + "</select></p>";
+    if (!list.length) html += "<p>" + t("adm_none") + "</p>";
+    list.forEach(function (q) {
+      var pr = a.profs[q.user_id] || {};
+      var date = new Date(q.created_at).toLocaleDateString(L() === "en" ? "en-GB" : "fr-FR");
+      var mine = a.steps.filter(function (s) { return s.request_id === q.id; });
+      html += '<div class="acc-req"><div class="acc-req-top"><strong>' + esc(q.service || "") + "</strong>" +
+        '<select class="acc-sel" data-st="' + q.id + '">' + STATUSES.map(function (x) { return '<option value="' + x + '"' + (x === q.status ? " selected" : "") + ">" + t("st_" + x) + "</option>"; }).join("") + "</select></div>" +
+        '<p class="acc-small">' + t("client_l") + " : " + esc(pr.full_name || "?") + " , " + contactLink(pr.contact_type, pr.contact_value) + " , " + date + "</p>" +
+        "<p>" + esc(q.message).replace(/\n/g, "<br>") + "</p>" +
+        (q.file_link && /^https?:\/\//i.test(q.file_link) ? '<p><a href="' + esc(q.file_link) + '" target="_blank" rel="noopener noreferrer">' + t("file_open") + "</a></p>" : "") +
+        mine.map(function (s) {
+          return '<div class="acc-stp"><label><input type="checkbox" data-step="' + s.id + '"' + (s.done ? " checked" : "") + "> " + esc(s.label) + '</label><button type="button" class="acc-x" data-delstep="' + s.id + '" aria-label="' + t("del_step") + '">x</button></div>';
+        }).join("") +
+        '<div class="acc-add"><input type="text" class="acc-in" data-newstep="' + q.id + '" placeholder="' + t("step_ph") + '"><button type="button" class="acc-addb" data-addstep="' + q.id + '">' + t("add_step") + "</button></div></div>";
+    });
+    return html;
+  }
+  async function admAct(fn) {
+    try { var r = await fn(); if (r && r.error) alert(errText(r.error)); } catch (e) { alert(errText(e)); }
+    loadEspace(true);
+  }
+  $("esp-body").addEventListener("change", function (ev) {
+    var el = ev.target;
+    if (!sb || !cache || !cache.admin) return;
+    if (el.id === "adm-filter") { admFilter = el.value; drawEspace(); return; }
+    if (el.hasAttribute("data-st")) admAct(function () { return sb.from("requests").update({ status: el.value }).eq("id", Number(el.getAttribute("data-st"))); });
+    else if (el.hasAttribute("data-step")) admAct(function () { return sb.from("order_steps").update({ done: el.checked }).eq("id", Number(el.getAttribute("data-step"))); });
+  });
+  $("esp-body").addEventListener("click", function (ev) {
+    var el = ev.target;
+    if (!sb || !cache || !cache.admin || !el.getAttribute) return;
+    if (el.hasAttribute("data-delstep")) admAct(function () { return sb.from("order_steps").delete().eq("id", Number(el.getAttribute("data-delstep"))); });
+    else if (el.hasAttribute("data-addstep")) {
+      var rid = Number(el.getAttribute("data-addstep")), inp = el.parentNode.querySelector("[data-newstep]"), label = inp ? inp.value.trim() : "";
+      if (label.length < 2) return;
+      admAct(function () { return sb.from("order_steps").insert({ request_id: rid, label: label }); });
+    }
+  });
 
   /* ----- session ----- */
   if (sb) {
