@@ -17,7 +17,7 @@
       result: "Résultat", cert_t: "Ton attestation", cert_dl: "Télécharger l'attestation (PDF)", cert_check: "Vérifier l'attestation", attempts_t: "Mes tentatives", waiting: "En attente", ok: "Réussi", ko: "Échoué",
       new_course: "Nouvelle formation", edit: "Modifier", questions: "Questions", grading: "Corrections", del: "Supprimer", del_ask: "Supprimer cette formation ?", del_fail: "Impossible : des élèves y sont inscrits. Archive-la à la place.",
       f_title: "Titre", f_desc: "Description courte", f_video: "Vidéo YouTube (lien non répertorié)", f_content: "Contenu du cours (texte, liens)", f_pass: "Seuil de réussite (%)", f_status: "Statut", f_when: "Date de publication", save: "Enregistrer", close: "Fermer", saved: "Enregistré.",
-      q_kind: "Type", q_qcm: "QCM (noté automatiquement)", q_open: "Question ouverte (corrigée par toi)", q_prompt: "Question", q_points: "Points", q_opts: "Réponses (coche les bonnes)", q_add_opt: "Ajouter une réponse", q_add: "Ajouter la question", q_del: "Supprimer cette question ?",
+      q_kind: "Type", q_qcm: "QCM (noté automatiquement)", q_open: "Question ouverte (corrigée par toi)", q_prompt: "Question", q_points: "Points", q_opts: "Réponses (coche les bonnes)", q_add_opt: "Ajouter une réponse", q_add: "Ajouter la question", q_save: "Enregistrer la modification", q_cancel: "Annuler", q_del: "Supprimer cette question ?",
       q_err: "Pour un QCM : au moins 2 réponses et au moins une bonne réponse. Question : 3 caractères minimum.", q_list: "Questions existantes", correct: "bonne(s) réponse(s)",
       g_none: "Aucun test à corriger.", g_by: "Élève", g_validate: "Valider la correction", g_done: "Corrigé", g_of: "sur",
       v_t: "Vérifier une attestation", v_p: "Saisis le numéro inscrit sur l'attestation.", v_ph: "Ex : AKILI-2026-1A2B3C4D", v_btn: "Vérifier", v_ok: "Attestation valide", v_ko: "Aucune attestation ne correspond à ce numéro.", v_holder: "Titulaire", v_course: "Formation", v_date: "Délivrée le", v_score: "Résultat",
@@ -35,7 +35,7 @@
       result: "Result", cert_t: "Your certificate", cert_dl: "Download the certificate (PDF)", cert_check: "Verify the certificate", attempts_t: "My attempts", waiting: "Pending", ok: "Passed", ko: "Failed",
       new_course: "New course", edit: "Edit", questions: "Questions", grading: "Grading", del: "Delete", del_ask: "Delete this course?", del_fail: "Not possible: students are enrolled. Archive it instead.",
       f_title: "Title", f_desc: "Short description", f_video: "YouTube video (unlisted link)", f_content: "Course content (text, links)", f_pass: "Pass mark (%)", f_status: "Status", f_when: "Publication date", save: "Save", close: "Close", saved: "Saved.",
-      q_kind: "Type", q_qcm: "Multiple choice (auto-graded)", q_open: "Open question (graded by you)", q_prompt: "Question", q_points: "Points", q_opts: "Answers (tick the right ones)", q_add_opt: "Add an answer", q_add: "Add the question", q_del: "Delete this question?",
+      q_kind: "Type", q_qcm: "Multiple choice (auto-graded)", q_open: "Open question (graded by you)", q_prompt: "Question", q_points: "Points", q_opts: "Answers (tick the right ones)", q_add_opt: "Add an answer", q_add: "Add the question", q_save: "Save the change", q_cancel: "Cancel", q_del: "Delete this question?",
       q_err: "For multiple choice: at least 2 answers and one right answer. Question: 3 characters minimum.", q_list: "Existing questions", correct: "right answer(s)",
       g_none: "No test to grade.", g_by: "Student", g_validate: "Confirm grading", g_done: "Graded", g_of: "out of",
       v_t: "Verify a certificate", v_p: "Enter the number printed on the certificate.", v_ph: "E.g. AKILI-2026-1A2B3C4D", v_btn: "Verify", v_ok: "Valid certificate", v_ko: "No certificate matches this number.", v_holder: "Holder", v_course: "Course", v_date: "Issued on", v_score: "Score",
@@ -207,25 +207,45 @@
       '<label>' + t("q_prompt") + '<textarea class="ac-ta" id="qm-prompt" style="min-height:70px"></textarea></label>' +
       '<label>' + t("q_points") + '<input class="ac-in" id="qm-pts" type="number" min="1" max="20" value="1"></label>' +
       '<div id="qm-opts"><label>' + t("q_opts") + "</label>" + optRow("", false) + optRow("", false) + '</div><p><button class="ac-btn ghost" id="qm-addopt" type="button">' + t("q_add_opt") + "</button></p>" +
-      '<p class="ac-msg" id="qm-msg" role="alert"></p><div class="ac-act"><button class="ac-btn" id="qm-add" type="button">' + t("q_add") + '</button><button class="ac-btn ghost" id="qm-close" type="button">' + t("close") + "</button></div>");
+      '<p class="ac-msg" id="qm-msg" role="alert"></p><div class="ac-act"><button class="ac-btn" id="qm-add" type="button">' + t("q_add") + '</button><button class="ac-btn ghost" id="qm-cancel" type="button" hidden>' + t("q_cancel") + '</button><button class="ac-btn ghost" id="qm-close" type="button">' + t("close") + "</button></div>");
+    var editing = null, all = [], allKeys = {};
+    function fill(x) {
+      editing = x ? x.id : null;
+      ov.querySelector("#qm-kind").value = x ? x.kind : "qcm";
+      ov.querySelector("#qm-prompt").value = x ? x.prompt : "";
+      ov.querySelector("#qm-pts").value = x ? x.points : 1;
+      ov.querySelectorAll(".ac-opt").forEach(function (r) { r.remove(); });
+      var o = x && x.kind === "qcm" ? x.options || [] : [], good = x ? allKeys[x.id] || [] : [];
+      for (var i = 0; i < Math.max(2, o.length); i++) ov.querySelector("#qm-opts").insertAdjacentHTML("beforeend", optRow(o[i] || "", good.indexOf(i) > -1));
+      ov.querySelector("#qm-add").textContent = t(x ? "q_save" : "q_add");
+      ov.querySelector("#qm-cancel").hidden = !x;
+      ov.querySelector("#qm-msg").textContent = "";
+    }
     async function list() {
       var q = await sb.from("questions").select("id,kind,prompt,options,points").eq("course_id", cid).order("position").order("id");
       var qs = q.data || [], keys = {};
       if (qs.length) { var k = await sb.from("question_keys").select("question_id,correct").in("question_id", qs.map(function (x) { return x.id; })); (k.data || []).forEach(function (x) { keys[x.question_id] = x.correct; }); }
+      all = qs; allKeys = keys;
       ov.querySelector("#qm-list").innerHTML = qs.length ? qs.map(function (x, i) {
         var ans = x.kind === "qcm" ? (keys[x.id] || []).map(function (n) { return esc((x.options || [])[n]); }).join(", ") : "";
-        return '<div class="ac-row"><div><strong>' + (i + 1) + ". " + esc(x.prompt) + '</strong><br><span class="ac-meta">' + t(x.kind === "qcm" ? "q_qcm" : "q_open") + " , " + x.points + " " + t("pts") + (ans ? " , " + t("correct") + " : " + ans : "") + '</span></div><button class="ac-x" type="button" data-delq="' + x.id + '">&times;</button></div>';
+        return '<div class="ac-row"><div><strong>' + (i + 1) + ". " + esc(x.prompt) + '</strong><br><span class="ac-meta">' + t(x.kind === "qcm" ? "q_qcm" : "q_open") + " , " + x.points + " " + t("pts") + (ans ? " , " + t("correct") + " : " + ans : "") + '</span></div><div style="display:flex;gap:6px;align-items:center"><button class="ac-btn ghost" type="button" data-editq="' + x.id + '">' + t("edit") + '</button><button class="ac-x" type="button" data-delq="' + x.id + '">&times;</button></div></div>';
       }).join("") : "<p>" + t("none") + "</p>";
     }
     await list();
     ov.addEventListener("click", async function (e) {
       var el = e.target, msg = ov.querySelector("#qm-msg");
       if (el.id === "qm-close") return closeOv();
+      if (el.id === "qm-cancel") return fill(null);
+      if (el.hasAttribute && el.hasAttribute("data-editq")) {
+        var eid = Number(el.getAttribute("data-editq"));
+        fill(all.filter(function (x) { return x.id === eid; })[0]);
+        ov.querySelector("#qm-prompt").focus(); return;
+      }
       if (el.id === "qm-addopt") { ov.querySelector("#qm-opts").insertAdjacentHTML("beforeend", optRow("", false)); return; }
       if (el.hasAttribute && el.hasAttribute("data-rm")) { if (ov.querySelectorAll(".ac-opt").length > 2) el.parentNode.remove(); return; }
       if (el.hasAttribute && el.hasAttribute("data-delq")) {
         if (!window.confirm(t("q_del"))) return;
-        var d = await sb.from("questions").delete().eq("id", Number(el.getAttribute("data-delq"))); if (d.error) msg.textContent = errMsg(d.error); else list(); return;
+        var d = await sb.from("questions").delete().eq("id", Number(el.getAttribute("data-delq"))); if (d.error) msg.textContent = errMsg(d.error); else { if (editing === Number(el.getAttribute("data-delq"))) fill(null); list(); } return;
       }
       if (el.id === "qm-add") {
         var kind = ov.querySelector("#qm-kind").value, prompt = ov.querySelector("#qm-prompt").value.trim(), pts = Number(ov.querySelector("#qm-pts").value) || 1;
@@ -233,11 +253,18 @@
         if (kind === "qcm") ov.querySelectorAll(".ac-opt").forEach(function (r) { var tx = r.querySelector("[data-o]").value.trim(); if (tx) { if (r.querySelector("[data-ok]").checked) cor.push(opts.length); opts.push(tx); } });
         if (prompt.length < 3 || (kind === "qcm" && (opts.length < 2 || !cor.length))) { msg.textContent = t("q_err"); return; }
         el.disabled = true; msg.textContent = "";
+        if (editing) {
+          var up = await sb.from("questions").update({ kind: kind, prompt: prompt, options: opts, points: pts }).eq("id", editing);
+          if (up.error) { msg.textContent = errMsg(up.error); el.disabled = false; return; }
+          var key = kind === "qcm" ? await sb.from("question_keys").upsert({ question_id: editing, correct: cor }) : await sb.from("question_keys").delete().eq("question_id", editing);
+          if (key.error) { msg.textContent = errMsg(key.error); el.disabled = false; return; }
+          el.disabled = false; fill(null); await list(); return;
+        }
         var n = await sb.from("questions").select("id").eq("course_id", cid);
         var r = await sb.from("questions").insert({ course_id: cid, kind: kind, prompt: prompt, options: opts, points: pts, position: (n.data || []).length + 1 }).select("id").maybeSingle();
         if (r.error || !r.data) { msg.textContent = errMsg(r.error); el.disabled = false; return; }
         if (kind === "qcm") { var k = await sb.from("question_keys").insert({ question_id: r.data.id, correct: cor }); if (k.error) { msg.textContent = errMsg(k.error); el.disabled = false; return; } }
-        ov.querySelector("#qm-prompt").value = ""; el.disabled = false; await list();
+        el.disabled = false; fill(null); await list();
       }
     });
   }
