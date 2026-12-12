@@ -174,12 +174,13 @@
     var when = k.publish_at ? new Date(new Date(k.publish_at).getTime() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16) : "";
     var ov = overlay("<h3>" + t(id ? "edit" : "new_course") + '</h3><label>' + t("f_title") + '<input class="ac-in" id="cf-title" maxlength="160" value="' + esc(k.title) + '"></label>' +
       '<label>' + t("f_desc") + '<input class="ac-in" id="cf-desc" maxlength="300" value="' + esc(k.description) + '"></label>' +
-      '<label>' + t("f_video") + '<input class="ac-in" id="cf-video" placeholder="https://youtu.be/..." value="' + esc(ct.video_url) + '"></label>' +
+      '<label>' + t("f_video") + '<input class="ac-in" id="cf-video" placeholder="https://youtu.be/..." value="' + esc(ct.video_url) + '"></label><div id="cf-docs"></div>' +
       '<label>' + t("f_content") + '<textarea class="ac-ta" id="cf-content" style="min-height:160px">' + esc(ct.content) + "</textarea></label>" +
       '<div class="ac-two"><label>' + t("f_status") + '<select class="ac-sl" id="cf-status">' + STATUSES.map(function (s) { return '<option value="' + s + '"' + (s === k.status ? " selected" : "") + ">" + t("st_" + s) + "</option>"; }).join("") + "</select></label>" +
       "<label>" + t("f_pass") + '<input class="ac-in" id="cf-pass" type="number" min="1" max="100" value="' + k.pass_score + '"></label></div>' +
       "<label>" + t("f_when") + '<input class="ac-in" id="cf-when" type="datetime-local" value="' + when + '"></label>' +
       '<p class="ac-msg" id="cf-msg" role="alert"></p><div class="ac-act"><button class="ac-btn" id="cf-save" type="button">' + t("save") + '</button><button class="ac-btn ghost" id="cf-close" type="button">' + t("close") + "</button></div>");
+    var docs = window.AA_DOCS ? window.AA_DOCS.form(ov.querySelector("#cf-docs"), id) : null;
     ov.addEventListener("click", async function (e) {
       if (e.target.id === "cf-close") return closeOv();
       if (e.target.id !== "cf-save") return;
@@ -192,6 +193,8 @@
       if (res.error) { msg.textContent = errMsg(res.error); e.target.disabled = false; return; }
       var cid = id || (res.data && res.data.id);
       if (cid) { var r2 = await sb.from("course_content").upsert({ course_id: cid, video_url: v("cf-video"), content: ov.querySelector("#cf-content").value }); if (r2.error) { msg.textContent = errMsg(r2.error); e.target.disabled = false; return; } }
+      id = cid;
+      if (cid && docs) { try { await docs.save(cid); } catch (err) { msg.textContent = errMsg(err); e.target.disabled = false; return; } }
       closeOv(); showCatalog();
     });
   }
