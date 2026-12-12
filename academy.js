@@ -15,7 +15,7 @@
       test_t: "Test final", test_hint: "Coche toutes les bonnes réponses. Les questions ouvertes sont corrigées par l'équipe.", submit: "Envoyer mes réponses",
       pts: "pt(s)", pending: "Ton test est en attente de correction. Tu seras notifié dans cet espace.", passed_msg: "Bravo, tu as réussi.", failed_msg: "Pas encore : tu peux réessayer.",
       result: "Résultat", cert_t: "Ton attestation", cert_dl: "Télécharger l'attestation (PDF)", cert_check: "Vérifier l'attestation", attempts_t: "Mes tentatives", waiting: "En attente", ok: "Réussi", ko: "Échoué",
-      new_course: "Nouvelle formation", edit: "Modifier", questions: "Questions", grading: "Corrections", del: "Supprimer", del_ask: "Supprimer cette formation ?", del_fail: "Impossible : des élèves y sont inscrits. Archive-la à la place.",
+      new_course: "Nouvelle formation", preview: "Aperçu attestation", cert_model: "Modèle d'attestation", p_sample: "Prénom NOM de l'élève", p_mark: "APERÇU", edit: "Modifier", questions: "Questions", grading: "Corrections", del: "Supprimer", del_ask: "Supprimer cette formation ?", del_fail: "Impossible : des élèves y sont inscrits. Archive-la à la place.",
       f_title: "Titre", f_desc: "Description courte", f_video: "Vidéo YouTube (lien non répertorié)", f_content: "Contenu du cours (texte, liens)", f_pass: "Seuil de réussite (%)", f_status: "Statut", f_when: "Date de publication", save: "Enregistrer", close: "Fermer", saved: "Enregistré.",
       q_kind: "Type", q_qcm: "QCM (noté automatiquement)", q_open: "Question ouverte (corrigée par toi)", q_prompt: "Question", q_points: "Points", q_opts: "Réponses (coche les bonnes)", q_add_opt: "Ajouter une réponse", q_add: "Ajouter la question", q_save: "Enregistrer la modification", q_cancel: "Annuler", q_del: "Supprimer cette question ?",
       q_err: "Pour un QCM : au moins 2 réponses et au moins une bonne réponse. Question : 3 caractères minimum.", q_list: "Questions existantes", correct: "bonne(s) réponse(s)",
@@ -33,7 +33,7 @@
       test_t: "Final test", test_hint: "Tick all the right answers. Open questions are graded by the team.", submit: "Submit my answers",
       pts: "pt(s)", pending: "Your test is waiting for grading. You will see the result in this space.", passed_msg: "Well done, you passed.", failed_msg: "Not yet: you can try again.",
       result: "Result", cert_t: "Your certificate", cert_dl: "Download the certificate (PDF)", cert_check: "Verify the certificate", attempts_t: "My attempts", waiting: "Pending", ok: "Passed", ko: "Failed",
-      new_course: "New course", edit: "Edit", questions: "Questions", grading: "Grading", del: "Delete", del_ask: "Delete this course?", del_fail: "Not possible: students are enrolled. Archive it instead.",
+      new_course: "New course", preview: "Certificate preview", cert_model: "Certificate template", p_sample: "Student FULL NAME", p_mark: "PREVIEW", edit: "Edit", questions: "Questions", grading: "Grading", del: "Delete", del_ask: "Delete this course?", del_fail: "Not possible: students are enrolled. Archive it instead.",
       f_title: "Title", f_desc: "Short description", f_video: "YouTube video (unlisted link)", f_content: "Course content (text, links)", f_pass: "Pass mark (%)", f_status: "Status", f_when: "Publication date", save: "Save", close: "Close", saved: "Saved.",
       q_kind: "Type", q_qcm: "Multiple choice (auto-graded)", q_open: "Open question (graded by you)", q_prompt: "Question", q_points: "Points", q_opts: "Answers (tick the right ones)", q_add_opt: "Add an answer", q_add: "Add the question", q_save: "Save the change", q_cancel: "Cancel", q_del: "Delete this question?",
       q_err: "For multiple choice: at least 2 answers and one right answer. Question: 3 characters minimum.", q_list: "Existing questions", correct: "right answer(s)",
@@ -122,7 +122,7 @@
     if (me) { var e = await sb.from("enrollments").select("course_id").eq("user_id", me); (e.data || []).forEach(function (x) { enrolled[x.course_id] = true; }); }
     if (isAdmin) { var p = await sb.from("attempts").select("id,course_id").eq("status", "en_attente"); (p.data || []).forEach(function (x) { pend[x.course_id] = (pend[x.course_id] || 0) + 1; }); }
     redraw = function () {
-      var html = (isAdmin ? '<div class="ac-top"><span></span><button class="ac-btn" type="button" data-ac="new">' + t("new_course") + "</button></div>" : "");
+      var html = (isAdmin ? '<div class="ac-top"><span></span><button class="ac-btn" type="button" data-ac="new">' + t("new_course") + "</button>" + (window.AA_CERT ? '<button class="ac-btn ghost" type="button" data-ac="certmodel">' + t("cert_model") + "</button>" : "") + "</div>" : "");
       if (!courses.length) html += "<p>" + t("none") + "</p>";
       html += '<div class="ac-grid">' + courses.map(function (k) {
         var open = k.status === "publiee" || (k.status === "programmee" && new Date(k.publish_at) <= new Date());
@@ -131,7 +131,7 @@
         if (!enrolled[k.id] && open) act += '<button class="ac-btn" type="button" data-enroll="' + k.id + '">' + t("enroll") + "</button>";
         if (!enrolled[k.id] && !open && !isAdmin) act += '<span class="ac-meta">' + t("closed") + "</span>";
         if (isAdmin) act += '<button class="ac-btn ghost" type="button" data-ac="edit" data-id="' + k.id + '">' + t("edit") + '</button><button class="ac-btn ghost" type="button" data-ac="qs" data-id="' + k.id + '">' + t("questions") +
-          '</button><button class="ac-btn ghost" type="button" data-ac="grade" data-id="' + k.id + '">' + t("grading") + (pend[k.id] ? " (" + pend[k.id] + ")" : "") + '</button><button class="ac-btn red" type="button" data-ac="del" data-id="' + k.id + '">' + t("del") + "</button>";
+          '</button><button class="ac-btn ghost" type="button" data-ac="grade" data-id="' + k.id + '">' + t("grading") + (pend[k.id] ? " (" + pend[k.id] + ")" : "") + '</button><button class="ac-btn ghost" type="button" data-ac="preview" data-id="' + k.id + '">' + t("preview") + '</button><button class="ac-btn red" type="button" data-ac="del" data-id="' + k.id + '">' + t("del") + "</button>";
         return '<div class="ac-card"><div><span class="ac-badge ' + esc(k.status) + '">' + t("st_" + k.status) + "</span>" + (k.status === "programmee" && k.publish_at ? ' <span class="ac-meta">' + dfmt(k.publish_at) + "</span>" : "") + "</div><h3>" + esc(k.title) + "</h3><p>" + esc(k.description) +
           '</p><span class="ac-meta">' + t("threshold") + " : " + k.pass_score + " %</span><div class=\"ac-act\">" + act + "</div></div>";
       }).join("") + "</div>";
@@ -152,9 +152,17 @@
       }
       var a = b.getAttribute("data-ac");
       if (a === "new") return courseForm(null);
+      if (a === "certmodel") return window.AA_CERT.editor();
       if (a === "edit") return courseForm(id);
       if (a === "qs") return questionsModal(id);
       if (a === "grade") return gradeModal(id);
+      if (a === "preview") {
+        var win = window.open("", "_blank");
+        var course = vAcad._courses.filter(function (x) { return x.id === id; })[0];
+        var sample = { number: "AKILI-" + new Date().getFullYear() + "-APERCU", percent: course.pass_score, issued_at: new Date().toISOString(), user_id: me };
+        try { await certPdf(sample, course, win || true); } catch (e) { if (win) win.close(); throw e; }
+        return;
+      }
       if (a === "del") {
         if (!window.confirm(t("del_ask"))) return;
         var d = await sb.from("courses").delete().eq("id", id);
@@ -382,11 +390,12 @@
       try { var img = new Image(); img.onload = function () { try { var c = document.createElement("canvas"); c.width = size; c.height = size; c.getContext("2d").drawImage(img, 0, 0, size, size); res(c.toDataURL("image/png")); } catch (e) { res(null); } }; img.onerror = function () { res(null); }; img.src = src; } catch (e) { res(null); }
     });
   }
-  async function certPdf(cert, course) {
+  async function certPdf(cert, course, preview) {
+    if (window.AA_CERT) return window.AA_CERT.pdf(cert, course, preview);
     var JsPDF = await loadPdf(), imgs = await Promise.all([loadImg("logo.png", 160), loadImg("cachet.png", 300)]);
     var pr = await sb.from("profiles").select("full_name").eq("id", cert.user_id).maybeSingle();
     var se = await sb.from("invoice_settings").select("company,signer_title,signer_name").eq("id", 1).maybeSingle();
-    var holder = (pr && pr.data && pr.data.full_name) || "", s = (se && se.data) || {};
+    var holder = preview ? t("p_sample") : (pr && pr.data && pr.data.full_name) || "", s = (se && se.data) || {};
     var doc = new JsPDF({ unit: "mm", format: "a4", orientation: "landscape" }), W = 297, H = 210, cx = W / 2;
     doc.setDrawColor(10, 19, 48); doc.setLineWidth(1.6); doc.rect(8, 8, W - 16, H - 16);
     doc.setDrawColor(25, 211, 243); doc.setLineWidth(0.5); doc.rect(11.5, 11.5, W - 23, H - 23);
@@ -409,7 +418,11 @@
     doc.text(doc.splitTextToSize(s.signer_title || "", 80), sx, 150, { align: "center" });
     if (imgs[1]) doc.addImage(imgs[1], "PNG", sx - 20, 152, 40, 40);
     if (s.signer_name) { doc.setFont("helvetica", "normal"); doc.text(s.signer_name, sx, 196, { align: "center" }); }
-    doc.save("Attestation-" + cert.number + ".pdf");
+    if (preview) {
+      doc.setFont("helvetica", "bold"); doc.setFontSize(46); doc.setTextColor(215, 60, 60); doc.text(t("p_mark"), W - 62, 44, { align: "center", angle: 20 });
+      if (preview !== true) { preview.location.href = URL.createObjectURL(doc.output("blob")); return; }
+    }
+    doc.save((preview ? "Apercu-attestation" : "Attestation-" + cert.number) + ".pdf");
   }
 
   /* ----- vérification publique ----- */
