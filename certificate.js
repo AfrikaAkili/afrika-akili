@@ -1,3 +1,110 @@
+/* dessin de l'attestation sur un canvas de 1754 x 1240 (A4 paysage) */
+window.AA_DESIGN = function (g, d, img) {
+  var W = 1754, H = 1240, NAVY = "#08184f", BLUE = "#0057ff", CYAN = "#00b4ff", GOLD = "#ffbf00", cx = 1085;
+  function grad(x0, y0, x1, y1, stops) { var l = g.createLinearGradient(x0, y0, x1, y1); stops.forEach(function (c, i) { l.addColorStop(i / (stops.length - 1), c); }); return l; }
+  function path(fill, f) { g.beginPath(); f(); g.fillStyle = fill; g.fill(); }
+  function stroke(color, w, f) { g.beginPath(); f(); g.strokeStyle = color; g.lineWidth = w; g.stroke(); }
+  function dot(x, y, r, c) { path(c, function () { g.arc(x, y, r, 0, 7); }); }
+  function text(t, x, y, size, weight, color, spacing, family, max) {
+    g.fillStyle = color; g.textAlign = "center"; g.letterSpacing = (spacing || 0) + "px";
+    var s = size; do { g.font = weight + " " + s + "px " + (family || "Montserrat") + ", sans-serif"; s -= 2; } while (max && s > 14 && g.measureText(t).width > max);
+    g.fillText(t, x, y); g.letterSpacing = "0px";
+  }
+  g.lineCap = "round"; g.lineJoin = "round";
+  g.fillStyle = "#fff"; g.fillRect(0, 0, W, H);
+  var glow = g.createRadialGradient(cx, 520, 50, cx, 520, 900); glow.addColorStop(0, "#ffffff"); glow.addColorStop(1, "#e6f3ff");
+  g.fillStyle = glow; g.fillRect(0, 0, W, H);
+  /* ondes comme sur le logo */
+  g.globalAlpha = .13; for (var r = 80; r <= 440; r += 45) { stroke(BLUE, 3, function () { g.arc(1754, 0, r, 0, 7); }); } g.globalAlpha = 1;
+
+  if (img.logo) {
+  var k = img.logo.width / 1254, wm = document.createElement("canvas"); wm.width = 430; wm.height = 385;
+  var wg = wm.getContext("2d"); wg.drawImage(img.logo, 405 * k, 568 * k, 425 * k, 377 * k, 5, 8, 425, 377);
+  var px = wg.getImageData(0, 0, 430, 385), p = px.data;
+  for (var j = 0; j < p.length; j += 4) { var light = .3 * p[j] + .59 * p[j + 1] + .11 * p[j + 2]; p[j + 3] = light < 110 ? p[j + 3] : 0; p[j] = 0; p[j + 1] = 87; p[j + 2] = 255; }
+  wg.putImageData(px, 0, 0);
+  g.globalAlpha = .06; g.drawImage(wm, cx - 330, 330, 660, 591); g.globalAlpha = 1;
+  }
+
+  /* coins dynamiques */
+  path(grad(1250, 0, 1754, 260, [CYAN, BLUE]), function () { g.moveTo(1330, 0); g.bezierCurveTo(1520, 30, 1680, 90, 1754, 250); g.lineTo(1754, 0); });
+  stroke(GOLD, 9, function () { g.moveTo(1285, 0); g.bezierCurveTo(1520, 36, 1670, 125, 1754, 305); });
+  path(grad(900, 1240, 1754, 1050, [CYAN, BLUE, NAVY]), function () { g.moveTo(520, 1240); g.bezierCurveTo(1000, 1150, 1450, 1240, 1754, 1010); g.lineTo(1754, 1240); });
+  stroke(GOLD, 7, function () { g.moveTo(520, 1232); g.bezierCurveTo(1000, 1130, 1450, 1215, 1754, 975); });
+
+  /* bande gauche */
+  function band(dx) { g.moveTo(0, 0); g.lineTo(430 + dx, 0); g.bezierCurveTo(330 + dx, 300, 540 + dx, 640, 420 + dx, 930); g.bezierCurveTo(360 + dx, 1080, 400 + dx, 1170, 520 + dx, 1240); g.lineTo(0, 1240); }
+  path(GOLD, function () { band(34); }); path("#fff", function () { band(20); });
+  path(grad(0, 0, 420, 1240, [NAVY, "#0038c9", BLUE, CYAN]), function () { band(0); });
+  g.save(); g.beginPath(); band(0); g.clip();
+  g.globalAlpha = .35;
+  [[0, 130, 90, 130, 150, 190, 250, 190], [0, 320, 50, 320, 100, 270, 180, 270], [0, 1010, 110, 1010, 170, 950, 300, 950], [0, 1120, 60, 1120, 120, 1180, 240, 1180], [360, 0, 360, 60, 300, 120, 300, 150]].forEach(function (p) {
+    stroke("#8fe3ff", 4, function () { g.moveTo(p[0], p[1]); g.lineTo(p[2], p[3]); g.lineTo(p[4], p[5]); g.lineTo(p[6], p[7]); }); dot(p[6], p[7], 10, "#fff");
+  });
+  g.globalAlpha = 1; g.restore();
+
+  /* puce et réseau numérique */
+  var ox = 205, oy = 735;
+  function hexa(x, y, r) { for (var i = 0; i < 6; i++) { var a = Math.PI / 6 + i * Math.PI / 3; g[i ? "lineTo" : "moveTo"](x + r * Math.cos(a), y + r * Math.sin(a)); } g.closePath(); }
+  var halo = g.createRadialGradient(ox, oy, 20, ox, oy, 300); halo.addColorStop(0, "rgba(90,220,255,.55)"); halo.addColorStop(1, "rgba(90,220,255,0)");
+  dot(ox, oy, 300, halo);
+  var nodes = [[ox - 112, oy - 205], [ox + 118, oy - 190], [ox + 150, oy + 40], [ox + 100, oy + 222], [ox - 105, oy + 215], [ox - 148, oy - 5]];
+  g.globalAlpha = .75;
+  nodes.forEach(function (n, i) {
+    var m = nodes[(i + 1) % 6];
+        stroke("#c9f1ff", 4, function () { g.moveTo(ox, oy); g.lineTo(ox + (n[0] - ox) * .42, n[1]); g.lineTo(n[0], n[1]); });
+  });
+  g.globalAlpha = 1;
+  nodes.forEach(function (n, i) {
+    path("#fff", function () { hexa(n[0], n[1], 46); }); stroke(i % 2 ? GOLD : CYAN, 5, function () { hexa(n[0], n[1], 56); });
+    g.save(); g.translate(n[0], n[1]);
+    if (i === 0) { stroke(BLUE, 7, function () { g.moveTo(-10, -15); g.lineTo(-24, 0); g.lineTo(-10, 15); g.moveTo(10, -15); g.lineTo(24, 0); g.lineTo(10, 15); }); }
+    if (i === 1) { stroke(BLUE, 6, function () { g.roundRect(-24, -18, 48, 32, 4); g.moveTo(0, 14); g.lineTo(0, 23); g.moveTo(-13, 23); g.lineTo(13, 23); }); }
+    if (i === 2) { stroke(BLUE, 6, function () { g.moveTo(-17, 16); g.bezierCurveTo(-34, 14, -30, -10, -13, -7); g.bezierCurveTo(-10, -27, 18, -25, 17, -6); g.bezierCurveTo(33, -7, 33, 17, 16, 16); g.closePath(); }); }
+    if (i === 3) { stroke(BLUE, 6, function () { [9, 21, 33].forEach(function (r) { g.moveTo(-r * .72, 16 - r * .72); g.arc(0, 16, r, -Math.PI * .75, -Math.PI * .25); }); }); dot(0, 16, 5, BLUE); }
+    if (i === 4) { path(BLUE, function () { g.moveTo(-13, -23); g.lineTo(19, 8); g.lineTo(4, 9); g.lineTo(13, 24); g.lineTo(3, 28); g.lineTo(-5, 12); g.lineTo(-15, 22); }); }
+    if (i === 5) { [[-18, 8, 12], [-4, -6, 26], [10, -20, 40]].forEach(function (r) { path(BLUE, function () { g.roundRect(r[0], r[1], 9, r[2], 3); }); }); }
+    g.restore();
+  });
+  for (var k = -2; k <= 2; k++) {
+    stroke("#e8f8ff", 6, function () { var p = k * 30; g.moveTo(ox + p, oy - 100); g.lineTo(ox + p, oy - 76); g.moveTo(ox + p, oy + 76); g.lineTo(ox + p, oy + 100); g.moveTo(ox - 100, oy + p); g.lineTo(ox - 76, oy + p); g.moveTo(ox + 76, oy + p); g.lineTo(ox + 100, oy + p); });
+  }
+  g.save(); g.shadowColor = "rgba(0,200,255,.9)"; g.shadowBlur = 50;
+  path(grad(ox - 76, oy - 76, ox + 76, oy + 76, [BLUE, NAVY]), function () { g.roundRect(ox - 76, oy - 76, 152, 152, 24); }); g.restore();
+  stroke("#8fe3ff", 4, function () { g.roundRect(ox - 54, oy - 54, 108, 108, 14); });
+  text("IA", ox, oy + 22, 60, 800, "#fff");
+
+  /* logo sur le côté */
+  g.save(); g.shadowColor = "rgba(0,5,40,.45)"; g.shadowBlur = 36; g.shadowOffsetY = 12; dot(205, 225, 158, "#fff"); g.restore();
+  stroke(GOLD, 6, function () { g.arc(205, 225, 172, 0, 7); });
+  if (img.logo) { g.save(); g.beginPath(); g.arc(205, 225, 158, 0, 7); g.clip(); g.drawImage(img.logo, 47, 67, 316, 316); g.restore(); }
+
+  /* contenu */
+  text(d.org, cx + 5, 165, 30, 700, BLUE, 10, "Montserrat", 1100);
+  stroke(GOLD, 5, function () { g.moveTo(cx - 45, 192); g.lineTo(cx + 45, 192); });
+  text(d.title, cx + 6, 320, 104, 800, NAVY, 10, "Montserrat", 1150);
+  var sw = 450; path(grad(cx - sw / 2, 0, cx + sw / 2, 0, [BLUE, CYAN]), function () { g.roundRect(cx - sw / 2, 348, sw, 62, 31); });
+  text(d.subtitle, cx + 3, 389, 30, 700, "#fff", 8, "Montserrat", sw - 40);
+  text(d.to, cx, 485, 28, 500, "#4a5a82");
+  text(d.holder, cx, 610, 112, 400, BLUE, 0, "'Great Vibes'", 1000);
+  stroke(GOLD, 4, function () { g.moveTo(cx - 330, 648); g.lineTo(cx - 24, 648); g.moveTo(cx + 24, 648); g.lineTo(cx + 330, 648); });
+  path(GOLD, function () { g.moveTo(cx, 634); g.lineTo(cx + 14, 648); g.lineTo(cx, 662); g.lineTo(cx - 14, 648); });
+  text(d.for, cx, 718, 28, 500, "#4a5a82", 0, "Montserrat", 1100);
+  var words = d.course.split(" "), lines = [""]; g.font = "800 46px Montserrat, sans-serif";
+  words.forEach(function (w) { var t = (lines[lines.length - 1] + " " + w).trim(); if (g.measureText(t).width > 1000 && lines[lines.length - 1]) lines.push(w); else lines[lines.length - 1] = t; });
+  lines.slice(0, 3).forEach(function (l, i) { text(l, cx, 792 + i * 54 - (lines.length > 2 ? 18 : 0), lines.length > 2 ? 40 : 46, 800, NAVY, 0, "Montserrat", 1100); });
+
+  /* date et numéro */
+  text(d.dateLabel, 770, 932, 21, 600, "#6b7a9e", 3); text(d.date, 770, 973, 32, 700, NAVY);
+  stroke(GOLD, 3, function () { g.moveTo(735, 1000); g.lineTo(805, 1000); });
+  text(d.numberLabel, 770, 1042, 21, 600, "#6b7a9e", 3); text(d.number, 770, 1081, 26, 700, BLUE, 0, "Montserrat", 380);
+  /* signature et cachet */
+  text(d.signerTitle, 1400, 888, 25, 700, NAVY, 0, "Montserrat", 380);
+  if (img.stamp) { var z = 190 / Math.max(img.stamp.width, img.stamp.height); g.drawImage(img.stamp, 1400 - img.stamp.width * z / 2, 997 - img.stamp.height * z / 2, img.stamp.width * z, img.stamp.height * z); }
+  text(d.signerName, 1400, 1106, 25, 600, NAVY, 0, "Montserrat", 380);
+  text(d.verify, 1100, 1220, 17, 500, "#fff", 0, "Montserrat", 900);
+};
+
 /* ===== Academy : modèle d'attestation (textes, image personnalisée, placement) ===== */
 (function () {
   var sb = window.AA_SB;
@@ -5,12 +112,11 @@
   var JSPDF = "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js";
   var PDFJS = "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/";
   var BUCKET = "cert-assets", W = 297, H = 210;
-  var NAMES = { name: "Nom de l'élève", course: "Titre de la formation", score: "Résultat", date: "Date", number: "Numéro", verify: "Lien de vérification" };
-  var TEXTS = { org: "Organisme (en haut)", title: "Titre", to: "Phrase avant le nom", for: "Phrase avant la formation", score: "Phrase avant le résultat", signer_title: "Fonction du signataire", signer_name: "Nom du signataire" };
+  var NAMES = { name: "Nom de l'élève", course: "Titre de la formation", date: "Date", number: "Numéro", verify: "Lien de vérification" };
+  var TEXTS = { org: "Organisme (en haut)", title: "Titre (grand)", subtitle: "Sous-titre (bandeau)", to: "Phrase avant le nom", for: "Phrase avant la formation", signer_title: "Fonction du signataire", signer_name: "Nom du signataire" };
   var FIELDS = {
     name: { x: 148.5, y: 100, size: 30, color: "#1f5bff", show: true },
     course: { x: 148.5, y: 128, size: 19, color: "#0a1330", show: true },
-    score: { x: 148.5, y: 148, size: 12, color: "#0a1330", show: true },
     date: { x: 60, y: 176, size: 10, color: "#0a1330", show: true },
     number: { x: 60, y: 184, size: 10, color: "#0a1330", show: true },
     verify: { x: 148.5, y: 199, size: 8, color: "#64748b", show: true }
@@ -32,14 +138,25 @@
   }
   function jsPdf() { return script(JSPDF, function () { return window.jspdf && window.jspdf.jsPDF; }); }
   async function pdfJs() { var l = await script(PDFJS + "pdf.min.js", function () { return window.pdfjsLib; }); l.GlobalWorkerOptions.workerSrc = PDFJS + "pdf.worker.min.js"; return l; }
-  function loadImg(src, size) {
+  function loadImg(src) {
     return new Promise(function (res) {
-      setTimeout(function () { res(null); }, 2500);
-      var img = new Image();
-      img.onload = function () { try { var c = document.createElement("canvas"); c.width = c.height = size; c.getContext("2d").drawImage(img, 0, 0, size, size); res(c.toDataURL("image/png")); } catch (e) { res(null); } };
-      img.onerror = function () { res(null); };
+      var img = new Image(), done = setTimeout(function () { res(null); }, 6000);
+      img.onload = function () { clearTimeout(done); res(img); };
+      img.onerror = function () { clearTimeout(done); res(null); };
       img.src = src;
     });
+  }
+  var FONTS = "https://fonts.googleapis.com/css2?family=Great+Vibes&family=Montserrat:wght@500;600;700;800&display=swap", sheet;
+  async function loadFonts(sampleText) {
+    if (!sheet) sheet = new Promise(function (res) {
+      var l = document.createElement("link"); l.rel = "stylesheet"; l.href = FONTS;
+      l.onload = res; l.onerror = function () { l.remove(); sheet = null; res(); };
+      document.head.appendChild(l);
+    });
+    await sheet;
+    var text = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789ÉÈÀÇéèàêëïîôûùç" + (sampleText || "");
+    var wanted = ["500", "600", "700", "800"].map(function (w) { return w + " 40px Montserrat"; }).concat("40px 'Great Vibes'");
+    await Promise.all(wanted.map(function (f) { return document.fonts.load(f, text).catch(function () {}); }));
   }
   function readUrl(blob) { return new Promise(function (res, rej) { var r = new FileReader(); r.onload = function () { res(r.result); }; r.onerror = rej; r.readAsDataURL(blob); }); }
 
@@ -56,7 +173,7 @@
     var se = await sb.from("invoice_settings").select("company,signer_title,signer_name").eq("id", 1).maybeSingle();
     var a = { settings: (se && se.data) || {} };
     if (model.mode === "custom") a.template = template || await loadTemplate(model.image);
-    else { a.logo = await loadImg("logo.png", 160); a.stamp = await loadImg("cachet.png", 300); }
+    else { await loadFonts(); a.logo = await loadImg("logo-attestation.png") || await loadImg("logo.png"); a.stamp = await loadImg("cachet.png"); }
     return a;
   }
 
@@ -65,10 +182,9 @@
     var doc = new JsPDF({ unit: "mm", format: "a4", orientation: "landscape" }), cx = W / 2, T = model.texts, s = a.settings, E = en();
     var link = location.origin + location.pathname + "#verification-" + data.number;
     function tx(k, fr, eng) { return !E && T[k] ? T[k] : (E ? eng : fr); }
-    var score = tx("score", "avec un résultat de", "with a score of") + " " + pc(data.percent) + " %";
     if (model.mode === "custom") {
       doc.addImage(a.template, "JPEG", 0, 0, W, H);
-      var values = { name: data.holder, course: data.course, score: score, date: (E ? "Issued on " : "Délivrée le ") + dfmt(data.issued), number: (E ? "No. " : "N° ") + data.number, verify: link };
+      var values = { name: data.holder, course: data.course, date: (E ? "Issued on " : "Délivrée le ") + dfmt(data.issued), number: (E ? "No. " : "N° ") + data.number, verify: link };
       Object.keys(FIELDS).forEach(function (k) {
         var f = model.fields[k]; if (!f.show && k !== "number") return;
         var size = f.size;
@@ -78,32 +194,25 @@
       });
       return doc;
     }
-    doc.setDrawColor(10, 19, 48); doc.setLineWidth(1.6); doc.rect(8, 8, W - 16, H - 16);
-    doc.setDrawColor(25, 211, 243); doc.setLineWidth(0.5); doc.rect(11.5, 11.5, W - 23, H - 23);
-    if (a.logo) doc.addImage(a.logo, "PNG", cx - 14, 17, 28, 28);
-    function line(text, y, size, bold, color) { doc.setFont("helvetica", bold ? "bold" : "normal"); doc.setFontSize(size); doc.setTextColor(color); doc.text(text, cx, y, { align: "center" }); }
-    line((T.org || (s.company || "AFRIKA AKILI") + " ACADEMY").toUpperCase(), 52, 11, true, "#0a1330");
-    line(tx("title", "ATTESTATION DE RÉUSSITE", "CERTIFICATE OF ACHIEVEMENT"), 70, 27, true, "#0a1330");
-    line(tx("to", "décernée à", "awarded to"), 83, 12, false, "#5a6478");
-    line(data.holder, 100, 30, true, "#1f5bff");
-    doc.setDrawColor(212, 166, 58); doc.setLineWidth(0.8); doc.line(cx - 55, 104, cx + 55, 104);
-    line(tx("for", "pour avoir suivi avec succès la formation", "for successfully completing the course"), 116, 12, false, "#5a6478");
-    doc.setFont("helvetica", "bold"); doc.setFontSize(19);
-    var title = doc.splitTextToSize(data.course, 220);
-    line(title, 126, 19, true, "#0a1330");
-    line(score, 126 + title.length * 8 + 2, 12, false, "#5a6478");
-    doc.setFontSize(10); doc.setTextColor(10, 19, 48);
-    doc.text((E ? "Issued on " : "Délivrée le ") + dfmt(data.issued), 24, 168); doc.text((E ? "No. " : "N° ") + data.number, 24, 174);
-    doc.setFontSize(8); doc.setTextColor(100, 110, 130);
-    doc.text(E ? "Verify the authenticity of this certificate:" : "Vérifier l'authenticité de cette attestation :", 24, 184); doc.text(link, 24, 188.5);
-    var sx = W - 62; doc.setFont("helvetica", "bold"); doc.setFontSize(10); doc.setTextColor(10, 19, 48);
-    doc.text(doc.splitTextToSize(T.signer_title || s.signer_title || "", 80), sx, 150, { align: "center" });
-    if (a.stamp) doc.addImage(a.stamp, "PNG", sx - 20, 152, 40, 40);
-    var signer = T.signer_name || s.signer_name;
-    if (signer) { doc.setFont("helvetica", "normal"); doc.text(signer, sx, 196, { align: "center" }); }
+    var canvas = document.createElement("canvas"); canvas.width = 3508; canvas.height = 2480;
+    var g = canvas.getContext("2d"); g.scale(2, 2);
+    window.AA_DESIGN(g, {
+      org: (T.org || (s.company || "AFRIKA AKILI") + " ACADEMY").toUpperCase(),
+      title: tx("title", "ATTESTATION", "CERTIFICATE").toUpperCase(),
+      subtitle: tx("subtitle", "DE RÉUSSITE", "OF ACHIEVEMENT").toUpperCase(),
+      to: tx("to", "décernée à", "awarded to"),
+      holder: data.holder,
+      "for": tx("for", "pour avoir suivi avec succès la formation", "for successfully completing the course"),
+      course: data.course,
+      dateLabel: E ? "ISSUED ON" : "DÉLIVRÉE LE", date: dfmt(data.issued),
+      numberLabel: E ? "NUMBER" : "NUMÉRO", number: data.number,
+      signerTitle: T.signer_title || s.signer_title || "", signerName: T.signer_name || s.signer_name || "",
+      verify: (E ? "Verify: " : "Vérifier l'authenticité : ") + link.replace(/^https?:\/\//, "")
+    }, { logo: a.logo, stamp: a.stamp });
+    doc.addImage(canvas.toDataURL("image/jpeg", 0.92), "JPEG", 0, 0, W, H);
     return doc;
   }
-  function watermark(doc) { doc.setFont("helvetica", "bold"); doc.setFontSize(46); doc.setTextColor(215, 60, 60); doc.text(en() ? "PREVIEW" : "APERÇU", W - 62, 40, { align: "center", angle: 20 }); }
+  function watermark(doc) { doc.setFont("helvetica", "bold"); doc.setFontSize(30); doc.setTextColor(215, 60, 60); doc.text(en() ? "PREVIEW" : "APERÇU", W - 30, 32, { align: "center", angle: 20 }); }
   function sample(title, percent) { return { holder: en() ? "Student FULL NAME" : "Prénom NOM de l'élève", course: title, percent: percent, issued: new Date().toISOString(), number: "AKILI-" + new Date().getFullYear() + "-APERCU" }; }
 
   /* attestation d'un élève, ou aperçu (preview = true ou fenêtre ouverte) */
@@ -114,6 +223,7 @@
       var pr = await sb.from("profiles").select("full_name").eq("id", cert.user_id).maybeSingle();
       data = { holder: (pr && pr.data && pr.data.full_name) || "", course: course.title, percent: cert.percent, issued: cert.issued_at, number: cert.number };
     }
+    if (model.mode !== "custom") await loadFonts(data.holder + data.course);
     var doc = draw(JsPDF, model, a, data);
     if (preview) { watermark(doc); if (preview !== true) { preview.location.href = URL.createObjectURL(doc.output("blob")); return; } }
     doc.save((preview ? "Apercu-attestation" : "Attestation-" + data.number) + ".pdf");
