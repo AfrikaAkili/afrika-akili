@@ -20,7 +20,7 @@
       q_kind: "Type", q_qcm: "QCM (noté automatiquement)", q_open: "Question ouverte (corrigée par toi)", q_prompt: "Question", q_points: "Points", q_opts: "Réponses (coche les bonnes)", q_add_opt: "Ajouter une réponse", q_add: "Ajouter la question", q_save: "Enregistrer la modification", q_cancel: "Annuler", q_del: "Supprimer cette question ?",
       q_err: "Pour un QCM : au moins 2 réponses et au moins une bonne réponse. Question : 3 caractères minimum.", q_list: "Questions existantes", correct: "bonne(s) réponse(s)",
       g_none: "Aucun test à corriger.", g_by: "Élève", g_validate: "Valider la correction", g_done: "Corrigé", g_of: "sur",
-      v_t: "Vérifier une attestation", v_p: "Saisis le numéro inscrit sur l'attestation.", v_ph: "Ex : AKILI-2026-1A2B3C4D", v_btn: "Vérifier", v_ok: "Attestation valide", v_ko: "Aucune attestation ne correspond à ce numéro.", v_holder: "Titulaire", v_course: "Formation", v_date: "Délivrée le", v_score: "Résultat",
+      v_t: "Vérifier une attestation", v_p: "Saisis le numéro inscrit sur l'attestation.", v_ph: "Ex : AKILI-2026-1A2B3C4D", v_btn: "Vérifier", v_ok: "Attestation valide", v_ko: "Attestation inexistante. Aucune attestation délivrée par AFRIKA AKILI ne correspond à ce numéro. Vérifiez la saisie.", v_holder: "Titulaire", v_course: "Formation", v_date: "Délivrée le", v_score: "Résultat",
       p_title: "ATTESTATION DE RÉUSSITE", p_to: "décernée à", p_for: "pour avoir suivi avec succès la formation", p_score: "avec un résultat de", p_no: "N°", p_date: "Délivrée le", p_verify: "Vérifier l'authenticité de cette attestation :",
       e_NOT_ENROLLED: "Tu n'es pas inscrit à cette formation.", e_PENDING: "Un test est déjà en attente de correction.", e_ALREADY_CERTIFIED: "Tu as déjà ton attestation.", e_NO_QUESTIONS: "Cette formation n'a pas encore de questions."
     },
@@ -38,7 +38,7 @@
       q_kind: "Type", q_qcm: "Multiple choice (auto-graded)", q_open: "Open question (graded by you)", q_prompt: "Question", q_points: "Points", q_opts: "Answers (tick the right ones)", q_add_opt: "Add an answer", q_add: "Add the question", q_save: "Save the change", q_cancel: "Cancel", q_del: "Delete this question?",
       q_err: "For multiple choice: at least 2 answers and one right answer. Question: 3 characters minimum.", q_list: "Existing questions", correct: "right answer(s)",
       g_none: "No test to grade.", g_by: "Student", g_validate: "Confirm grading", g_done: "Graded", g_of: "out of",
-      v_t: "Verify a certificate", v_p: "Enter the number printed on the certificate.", v_ph: "E.g. AKILI-2026-1A2B3C4D", v_btn: "Verify", v_ok: "Valid certificate", v_ko: "No certificate matches this number.", v_holder: "Holder", v_course: "Course", v_date: "Issued on", v_score: "Score",
+      v_t: "Verify a certificate", v_p: "Enter the number printed on the certificate.", v_ph: "E.g. AKILI-2026-1A2B3C4D", v_btn: "Verify", v_ok: "Valid certificate", v_ko: "Certificate not found. No certificate issued by AFRIKA AKILI matches this number. Please check your entry.", v_holder: "Holder", v_course: "Course", v_date: "Issued on", v_score: "Score",
       p_title: "CERTIFICATE OF ACHIEVEMENT", p_to: "awarded to", p_for: "for successfully completing the course", p_score: "with a score of", p_no: "No.", p_date: "Issued on", p_verify: "Verify the authenticity of this certificate:",
       e_NOT_ENROLLED: "You are not enrolled in this course.", e_PENDING: "A test is already waiting for grading.", e_ALREADY_CERTIFIED: "You already have your certificate.", e_NO_QUESTIONS: "This course has no questions yet."
     }
@@ -115,7 +115,7 @@
   /* ----- catalogue ----- */
   async function showCatalog() {
     if (!vAcad) return;
-    vAcad.innerHTML = '<h2>' + t("acad_t") + "</h2><p>" + t("acad_p") + '</p><div id="ac-list">' + t("loading") + "</div>";
+    vAcad.innerHTML = '<h2>' + t("acad_t") + "</h2><p>" + t("acad_p") + '</p><p><a class="ac-btn ghost" href="#verification">' + t("v_t") + '</a></p><div id="ac-list">' + t("loading") + "</div>";
     await who();
     var c = await sb.from("courses").select("id,title,description,status,publish_at,pass_score").order("id", { ascending: false });
     var courses = c.data || [], enrolled = {}, pend = {};
@@ -184,17 +184,19 @@
       '<label>' + t("f_desc") + '<input class="ac-in" id="cf-desc" maxlength="300" value="' + esc(k.description) + '"></label>' +
       '<label>' + t("f_video") + '<input class="ac-in" id="cf-video" placeholder="https://youtu.be/..." value="' + esc(ct.video_url) + '"></label><div id="cf-docs"></div>' +
       '<label>' + t("f_content") + '<textarea class="ac-ta" id="cf-content" style="min-height:160px">' + esc(ct.content) + "</textarea></label>" +
-      '<div class="ac-two"><label>' + t("f_status") + '<select class="ac-sl" id="cf-status">' + STATUSES.map(function (s) { return '<option value="' + s + '"' + (s === k.status ? " selected" : "") + ">" + t("st_" + s) + "</option>"; }).join("") + "</select></label>" +
+      '<div id="cf-pay"></div><div class="ac-two"><label>' + t("f_status") + '<select class="ac-sl" id="cf-status">' + STATUSES.map(function (s) { return '<option value="' + s + '"' + (s === k.status ? " selected" : "") + ">" + t("st_" + s) + "</option>"; }).join("") + "</select></label>" +
       "<label>" + t("f_pass") + '<input class="ac-in" id="cf-pass" type="number" min="1" max="100" value="' + k.pass_score + '"></label></div>' +
       "<label>" + t("f_when") + '<input class="ac-in" id="cf-when" type="datetime-local" value="' + when + '"></label>' +
       '<p class="ac-msg" id="cf-msg" role="alert"></p><div class="ac-act"><button class="ac-btn" id="cf-save" type="button">' + t("save") + '</button><button class="ac-btn ghost" id="cf-close" type="button">' + t("close") + "</button></div>");
     var docs = window.AA_DOCS ? window.AA_DOCS.form(ov.querySelector("#cf-docs"), id) : null;
+    var pay = window.AA_PAY ? window.AA_PAY.form(ov.querySelector("#cf-pay"), id) : null;
     ov.addEventListener("click", async function (e) {
       if (e.target.id === "cf-close") return closeOv();
       if (e.target.id !== "cf-save") return;
       var v = function (i) { return ov.querySelector("#" + i).value.trim(); }, msg = ov.querySelector("#cf-msg"), status = ov.querySelector("#cf-status").value;
       if (v("cf-title").length < 2) { msg.textContent = t("f_title") + " ?"; return; }
       if (status === "programmee" && !v("cf-when")) { msg.textContent = t("f_when") + " ?"; return; }
+      if (pay && pay.check()) { msg.textContent = pay.check(); return; }
       var row = { title: v("cf-title"), description: v("cf-desc"), status: status, pass_score: Number(v("cf-pass")) || 70, publish_at: status === "programmee" ? new Date(v("cf-when")).toISOString() : null };
       e.target.disabled = true;
       var res = id ? await sb.from("courses").update(row).eq("id", id) : await sb.from("courses").insert(row).select("id").maybeSingle();
@@ -202,6 +204,7 @@
       var cid = id || (res.data && res.data.id);
       if (cid) { var r2 = await sb.from("course_content").upsert({ course_id: cid, video_url: v("cf-video"), content: ov.querySelector("#cf-content").value }); if (r2.error) { msg.textContent = errMsg(r2.error); e.target.disabled = false; return; } }
       id = cid;
+      if (cid && pay) { try { await pay.save(cid); } catch (err) { msg.textContent = errMsg(err); e.target.disabled = false; return; } }
       if (cid && docs) { try { await docs.save(cid); } catch (err) { msg.textContent = errMsg(err); e.target.disabled = false; return; } }
       closeOv(); showCatalog();
     });
@@ -437,6 +440,7 @@
       var r = await sb.rpc("verify_certificate", { p_number: n });
       var row = r.data && r.data[0];
       out.innerHTML = row ? '<div class="ac-msg ok" style="font-weight:700">&#10003; ' + t("v_ok") + "</div><p>" + t("v_holder") + " : <strong>" + esc(row.holder) + "</strong><br>" + t("v_course") + " : <strong>" + esc(row.course) + "</strong><br>" + t("v_date") + " : " + dfmt(row.issued_at) + "<br>" + t("v_score") + " : " + pc(row.percent) + " %</p>" : '<div class="ac-msg">' + t("v_ko") + "</div>";
+      if (row && window.AA_CERT) window.AA_CERT.verify(out, row, n.toUpperCase());
     }
   }
 
