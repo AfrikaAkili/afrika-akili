@@ -195,12 +195,29 @@
       '<p><button type="button" class="inv-btn ghost" id="inv-add">' + t("add_line") + "</button></p>" +
       '<label>' + t("notes") + '<textarea id="inv-notes" maxlength="500"></textarea></label><p class="inv-tot" id="inv-total"></p><p class="inv-msg" id="inv-msg" role="alert"></p>' +
       '<div class="inv-act"><button type="button" class="inv-btn" id="inv-create">' + t("create") + '</button><button type="button" class="inv-btn ghost" id="inv-close">' + t("close") + "</button></div>");
+        var pv = document.createElement("button");
+    pv.type = "button"; pv.className = "inv-btn ghost"; pv.id = "inv-preview"; pv.textContent = L() === "en" ? "Preview" : "Prévisualiser";
+    ov.querySelector("#inv-create").insertAdjacentElement("afterend", pv);
     refreshTotal(ov);
     ov.addEventListener("input", function () { refreshTotal(ov); });
     ov.addEventListener("change", function () { refreshTotal(ov); });
     ov.addEventListener("click", async function (e) {
       var el = e.target;
       if (el.id === "inv-close") return closeOv();
+            if (el.id === "inv-preview") {
+        var pl = readLines(ov), pm = ov.querySelector("#inv-msg");
+        if (!pl.length || pl.some(function (l) { return !l.desc || !(l.qty > 0) || !(l.price >= 0); })) { pm.textContent = t("err_lines"); return; }
+        pm.textContent = "";
+        var win = window.open("", "_blank");
+        if (!win) { pm.textContent = "Autorisez les fenêtres pop-up pour voir l'aperçu."; return; }
+        var champ = function (id) { return ov.querySelector(id).value.trim(); };
+        makePdf({
+          apercu: win, number: "PROVISOIRE", issued_at: new Date().toISOString(), status: "emise", user_id: req.user_id, lines: pl,
+          vat_percent: Number(champ("#inv-vat")) || 0, subject: champ("#inv-subject"), currency: champ("#inv-cur"),
+          client_ifu: champ("#inv-cifu"), client_city: champ("#inv-ccity"), notes: champ("#inv-notes")
+        }).catch(function () { win.close(); pm.textContent = t("err_pdf"); });
+        return;
+      }
       if (el.id === "inv-add") { ov.querySelector("#inv-lines").insertAdjacentHTML("beforeend", lineRow({ qty: 1 })); return; }
       if (el.hasAttribute && el.hasAttribute("data-rm")) { var rows = ov.querySelectorAll("#inv-lines .inv-ln"); if (rows.length > 1) el.parentNode.remove(); refreshTotal(ov); return; }
       if (el.id === "inv-create") {
@@ -342,6 +359,7 @@
 
     if (s.legal_text) { doc.setFontSize(8); doc.setFont("helvetica", "normal"); doc.setTextColor(120, 130, 150); doc.splitTextToSize(String(s.legal_text), W - 2 * M).forEach(function (ln, i) { doc.text(ln, M, 285 + i * 3.6); }); }
     if (inv.status !== "emise") { doc.setTextColor(192, 57, 43); doc.setFont("helvetica", "bold"); doc.setFontSize(40); doc.text(t("p_cancelled"), W / 2, 150, { align: "center", angle: 30 }); }
+        if (inv.apercu) { inv.apercu.location.href = doc.output("bloburl"); return; }
     doc.save("Facture-" + inv.number + ".pdf");
   }
 
