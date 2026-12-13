@@ -102,6 +102,11 @@ window.AA_DESIGN = function (g, d, img) {
   text(d.signerTitle, 1400, 888, 25, 700, NAVY, 0, "Montserrat", 380);
   if (img.stamp) { var z = 190 / Math.max(img.stamp.width, img.stamp.height); g.drawImage(img.stamp, 1400 - img.stamp.width * z / 2, 997 - img.stamp.height * z / 2, img.stamp.width * z, img.stamp.height * z); }
   text(d.signerName, 1400, 1106, 25, 600, NAVY, 0, "Montserrat", 380);
+  if (img.qr) {
+    path("#fff", function () { g.roundRect(125, 1028, 160, 160, 14); });
+    g.imageSmoothingEnabled = false; g.drawImage(img.qr, 130, 1033, 150, 150); g.imageSmoothingEnabled = true;
+    text("Scanner pour vérifier", 205, 1217, 18, 600, "#fff");
+  }
   text(d.verify, 1100, 1220, 17, 500, "#fff", 0, "Montserrat", 900);
 };
 
@@ -112,14 +117,15 @@ window.AA_DESIGN = function (g, d, img) {
   var JSPDF = "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js";
   var PDFJS = "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/";
   var BUCKET = "cert-assets", W = 297, H = 210;
-  var NAMES = { name: "Nom de l'élève", course: "Titre de la formation", date: "Date", number: "Numéro", verify: "Lien de vérification" };
+  var NAMES = { name: "Nom de l'élève", course: "Titre de la formation", date: "Date", number: "Numéro", verify: "Lien de vérification", qr: "QR code de vérification" };
   var TEXTS = { org: "Organisme (en haut)", title: "Titre (grand)", subtitle: "Sous-titre (bandeau)", to: "Phrase avant le nom", for: "Phrase avant la formation", signer_title: "Fonction du signataire", signer_name: "Nom du signataire" };
   var FIELDS = {
     name: { x: 148.5, y: 100, size: 30, color: "#1f5bff", show: true },
     course: { x: 148.5, y: 128, size: 19, color: "#0a1330", show: true },
     date: { x: 60, y: 176, size: 10, color: "#0a1330", show: true },
     number: { x: 60, y: 184, size: 10, color: "#0a1330", show: true },
-    verify: { x: 148.5, y: 199, size: 8, color: "#64748b", show: true }
+    verify: { x: 148.5, y: 199, size: 8, color: "#64748b", show: true },
+    qr: { x: 28, y: 178, size: 24, color: "#000000", show: true }
   };
 
   function en() { return document.documentElement.lang === "en"; }
@@ -137,6 +143,15 @@ window.AA_DESIGN = function (g, d, img) {
     });
   }
   function jsPdf() { return script(JSPDF, function () { return window.jspdf && window.jspdf.jsPDF; }); }
+  var QR = "https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js";
+  async function qrImage(link) {
+    var make = await script(QR, function () { return window.qrcode; }), q = make(0, "M"); q.addData(link); q.make();
+    var n = q.getModuleCount(), c = document.createElement("canvas"), px = 10; c.width = c.height = (n + 4) * px;
+    var g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.fillStyle = "#08184f";
+    for (var i = 0; i < n; i++) for (var j = 0; j < n; j++) if (q.isDark(i, j)) g.fillRect((j + 2) * px, (i + 2) * px, px, px);
+    return c;
+  }
+  function linkFor(number) { return location.origin + location.pathname + "#verification-" + number; }
   async function pdfJs() { var l = await script(PDFJS + "pdf.min.js", function () { return window.pdfjsLib; }); l.GlobalWorkerOptions.workerSrc = PDFJS + "pdf.worker.min.js"; return l; }
   function loadImg(src) {
     return new Promise(function (res) {
@@ -170,7 +185,7 @@ window.AA_DESIGN = function (g, d, img) {
   }
   async function loadTemplate(path) { var f = await sb.storage.from(BUCKET).download(path); if (f.error) throw f.error; return readUrl(f.data); }
   async function assets(model, template) {
-    var se = await sb.from("invoice_settings").select("company,signer_title,signer_name").eq("id", 1).maybeSingle();
+    var se = await sb.rpc("certificate_signer");
     var a = { settings: (se && se.data) || {} };
     if (model.mode === "custom") a.template = template || await loadTemplate(model.image);
     else { await loadFonts(); a.logo = await loadImg("logo-attestation.png") || await loadImg("logo.png"); a.stamp = await loadImg("cachet.png"); }
@@ -178,7 +193,7 @@ window.AA_DESIGN = function (g, d, img) {
   }
 
   /* ----- dessin ----- */
-  function draw(JsPDF, model, a, data) {
+  function draw(JsPDF, model, a, data, qr) {
     var doc = new JsPDF({ unit: "mm", format: "a4", orientation: "landscape" }), cx = W / 2, T = model.texts, s = a.settings, E = en();
     var link = location.origin + location.pathname + "#verification-" + data.number;
     function tx(k, fr, eng) { return !E && T[k] ? T[k] : (E ? eng : fr); }
@@ -187,6 +202,7 @@ window.AA_DESIGN = function (g, d, img) {
       var values = { name: data.holder, course: data.course, date: (E ? "Issued on " : "Délivrée le ") + dfmt(data.issued), number: (E ? "No. " : "N° ") + data.number, verify: link };
       Object.keys(FIELDS).forEach(function (k) {
         var f = model.fields[k]; if (!f.show && k !== "number") return;
+        if (k === "qr") { if (qr) doc.addImage(qr.toDataURL("image/png"), "PNG", f.x - f.size / 2, f.y - f.size / 2, f.size, f.size); return; }
         var size = f.size;
         doc.setFont("helvetica", k === "name" || k === "course" ? "bold" : "normal"); doc.setTextColor(f.color); doc.setFontSize(size);
         if (k === "name") while (size > 12 && doc.getTextWidth(values.name) > 240) doc.setFontSize(--size);
@@ -208,7 +224,7 @@ window.AA_DESIGN = function (g, d, img) {
       numberLabel: E ? "NUMBER" : "NUMÉRO", number: data.number,
       signerTitle: T.signer_title || s.signer_title || "", signerName: T.signer_name || s.signer_name || "",
       verify: (E ? "Verify: " : "Vérifier l'authenticité : ") + link.replace(/^https?:\/\//, "")
-    }, { logo: a.logo, stamp: a.stamp });
+    }, { logo: a.logo, stamp: a.stamp, qr: qr });
     doc.addImage(canvas.toDataURL("image/jpeg", 0.92), "JPEG", 0, 0, W, H);
     return doc;
   }
@@ -224,9 +240,29 @@ window.AA_DESIGN = function (g, d, img) {
       data = { holder: (pr && pr.data && pr.data.full_name) || "", course: course.title, percent: cert.percent, issued: cert.issued_at, number: cert.number };
     }
     if (model.mode !== "custom") await loadFonts(data.holder + data.course);
-    var doc = draw(JsPDF, model, a, data);
+    var doc = draw(JsPDF, model, a, data, await qrImage(linkFor(data.number)));
     if (preview) { watermark(doc); if (preview !== true) { preview.location.href = URL.createObjectURL(doc.output("blob")); return; } }
     doc.save((preview ? "Apercu-attestation" : "Attestation-" + data.number) + ".pdf");
+  }
+
+  /* ----- copie affichée sur la page de vérification ----- */
+  async function verify(out, row, number) {
+    var holder = document.createElement("div"); holder.textContent = en() ? "Loading the certificate..." : "Chargement de l'attestation..."; out.appendChild(holder);
+    try {
+      var JsPDF = await jsPdf(), lib = await pdfJs(), model = await loadModel(), a = await assets(model);
+      var data = { holder: row.holder, course: row.course, percent: row.percent, issued: row.issued_at, number: number };
+      if (model.mode !== "custom") await loadFonts(data.holder + data.course);
+      var doc = draw(JsPDF, model, a, data, await qrImage(linkFor(number)));
+      doc.saveGraphicsState(); doc.setGState(new doc.GState({ opacity: 0.28 }));
+      doc.setFont("helvetica", "bold"); doc.setFontSize(52); doc.setTextColor(200, 30, 30);
+      doc.text(en() ? "VERIFICATION COPY" : "COPIE DE VÉRIFICATION", 78, 180, { angle: 33 });
+      doc.restoreGraphicsState();
+      var pdfDoc = await lib.getDocument({ data: doc.output("arraybuffer"), isEvalSupported: false }).promise, page = await pdfDoc.getPage(1);
+      var vp = page.getViewport({ scale: 1400 / page.getViewport({ scale: 1 }).width }), c = document.createElement("canvas");
+      c.className = "acc-view"; c.width = vp.width; c.height = vp.height;
+      await page.render({ canvasContext: c.getContext("2d"), viewport: vp }).promise;
+      if (holder.isConnected) holder.replaceWith(c);
+    } catch (e) { holder.textContent = ""; }
   }
 
   /* ----- éditeur (administrateur) ----- */
@@ -244,9 +280,9 @@ window.AA_DESIGN = function (g, d, img) {
     function fail(e) { say("Une erreur est survenue" + (e && e.message ? " (" + e.message + ")" : "")); }
     q("#acc-close").addEventListener("click", function () { ov.remove(); });
 
-    var model, saved, template = null, pending = null, a, JsPDF, lib, selected = "name", timer, seq = 0, task = null;
+    var model, qr, saved, template = null, pending = null, a, JsPDF, lib, selected = "name", timer, seq = 0, task = null;
     try {
-      JsPDF = await jsPdf(); lib = await pdfJs(); model = await loadModel(); saved = model.image;
+      JsPDF = await jsPdf(); lib = await pdfJs(); model = await loadModel(); saved = model.image; qr = await qrImage(linkFor("AKILI-APERCU"));
       if (model.image) template = await loadTemplate(model.image);
       a = await assets(model, template);
     } catch (e) { q("#acc-body").textContent = ""; fail(e); return; }
@@ -269,7 +305,7 @@ window.AA_DESIGN = function (g, d, img) {
       var f = model.fields[selected];
       ov.querySelectorAll("[data-p]").forEach(function (i) { var p = i.getAttribute("data-p"); if (p === "show") { i.checked = f.show || selected === "number"; i.disabled = selected === "number"; } else i.value = f[p]; });
     }
-    function current() { return draw(JsPDF, model, a, sample("Rédiger un rapport d'atelier", 80)); }
+    function current() { return draw(JsPDF, model, a, sample("Rédiger un rapport d'atelier", 80), qr); }
     async function render() {
       var mine = ++seq;
       if (model.mode === "custom" && !a.template) { canvas.hidden = true; return; }
@@ -345,6 +381,6 @@ window.AA_DESIGN = function (g, d, img) {
     panel(); render();
   }
 
-  window.AA_CERT = { pdf: pdf, editor: editor };
-  if (location.hash === "#academy") dispatchEvent(new Event("hashchange"));
+  window.AA_CERT = { pdf: pdf, editor: editor, verify: verify };
+  if (/^#(academy$|verification)/.test(location.hash)) dispatchEvent(new Event("hashchange"));
 })();
