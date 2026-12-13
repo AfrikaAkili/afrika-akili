@@ -126,6 +126,14 @@
     '<button class="btn ghost" id="rdv-stop" type="button" data-r="move_stop" hidden></button></div>' +
     '<div id="rdv-adm"></div><div id="rdv-reqs"></div><h3 data-r="my_rdv"></h3><div id="rdv-mine"></div></div></div>';
   main.appendChild(view);
+    /* service "Autre" : saisie libre */
+  $("rdv-svc-wrap").insertAdjacentHTML("beforeend", '<input type="text" id="rdv-other" maxlength="150" hidden>');
+  $("rdv-service").addEventListener("change", function () {
+    var o = $("rdv-other");
+    o.hidden = this.value !== "Autre";
+    o.placeholder = L() === "en" ? "Write the service you need" : "Écris le service souhaité";
+    if (!o.hidden) o.focus();
+  });
 
   var days = [], busy = {}, busyCount = {}, selDay = null, selSlot = null, me = null, isAdmin = false, mine = [], all = [], profs = {};
   var mode = "en_ligne", moving = null, open = null, reqs = [], myProfile = {};
@@ -353,6 +361,10 @@
       if (ok) { moving = null; selDay = null; selSlot = null; }
     } else {
       if (!service) return msg(t("err_service"));
+            if (service === "Autre") {
+        service = $("rdv-other").value.trim();
+        if (service.length < 3) return msg(L() === "en" ? "Write the service you need." : "Écris le service souhaité.");
+      }
       if (mode === "presentiel") {
         var cv = $("rdv-cv").value.trim();
         if (cv.length < 3) return msg(t("err_contact"));
