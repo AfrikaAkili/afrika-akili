@@ -109,6 +109,7 @@
       view.querySelector("[data-nav=prev]").disabled = page <= 1;
       view.querySelector("[data-nav=next]").disabled = page >= pdf.numPages;
       try { localStorage.setItem(key(), page); } catch (e) {}
+      dispatchEvent(new CustomEvent("aa-page", { detail: { doc: cur.id, page: page, total: pdf.numPages } }));
     }
     function goTo(n) { if (!pdf) return; page = Math.min(Math.max(1, n || 1), pdf.numPages); view.querySelector(".acd-stage").scrollTop = 0; draw(); }
     async function open(d) {
