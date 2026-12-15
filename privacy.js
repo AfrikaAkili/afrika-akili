@@ -2,7 +2,7 @@
 (function () {
   var VERSION = "2026-12-14";
   var sb = window.AA_SB;
-  var MAIL = "afrikaakili@gmail.com", TEL = "+229 01 52 98 29 63";
+  var MAIL = "afrikaakili@gmail.com", TEL = "+229 01 52 98 28 63";
   function L() { return document.documentElement.lang === "en" ? "en" : "fr"; }
   function $(id) { return document.getElementById(id); }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
