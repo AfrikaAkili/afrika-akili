@@ -231,9 +231,13 @@
           subject: ov.querySelector("#inv-subject").value.trim(), currency: ov.querySelector("#inv-cur").value,
           client_ifu: ov.querySelector("#inv-cifu").value.trim(), client_city: ov.querySelector("#inv-ccity").value.trim(),
           notes: ov.querySelector("#inv-notes").value.trim(), created_by: me ? me.user.id : null
-        });
+        }).select("id").single();
         if (res.error) { msg.textContent = t("err_generic") + " (" + res.error.message + ")"; el.disabled = false; return; }
         closeOv(); loadList();
+                if (window.AA_INV_MAIL && res.data) {
+          msg.className = "inv-msg ok"; msg.textContent = "Facture créée. Préparation de l'e-mail pour le client...";
+          await window.AA_INV_MAIL.queue(res.data.id).catch(function () { alert("Facture créée, mais l'e-mail n'a pas pu être programmé. Utilise « Renvoyer l'e-mail » dans la liste."); });
+        }
       }
     });
   }
@@ -359,7 +363,8 @@
 
     if (s.legal_text) { doc.setFontSize(8); doc.setFont("helvetica", "normal"); doc.setTextColor(120, 130, 150); doc.splitTextToSize(String(s.legal_text), W - 2 * M).forEach(function (ln, i) { doc.text(ln, M, 285 + i * 3.6); }); }
     if (inv.status !== "emise") { doc.setTextColor(192, 57, 43); doc.setFont("helvetica", "bold"); doc.setFontSize(40); doc.text(t("p_cancelled"), W / 2, 150, { align: "center", angle: 30 }); }
-        if (inv.apercu) { inv.apercu.location.href = doc.output("bloburl"); return; }
+           if (inv.sortieBuffer) return doc.output("arraybuffer");
+    if (inv.apercu) { inv.apercu.location.href = doc.output("bloburl"); return; }
     doc.save("Facture-" + inv.number + ".pdf");
   }
 
@@ -386,5 +391,6 @@
   });
 
   new MutationObserver(function () { renderBox(); var n = document.querySelectorAll("#esp-body [data-inv-new]"); n.forEach(function (b) { b.textContent = t("new_inv"); }); }).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
+    window.AA_INV = { makePdf: makePdf };
   inject();
 })();
