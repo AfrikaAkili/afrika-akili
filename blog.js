@@ -8,7 +8,7 @@
       blog_t: "Blog & Actualités", blog_p: "Articles, nouvelles et publications de l'équipe.", proj_t: "Projets & Réalisations", proj_p: "Les projets que nous avons menés ou accompagnés.",
       none: "Rien à afficher pour le moment.", loading: "Chargement...", err: "Une erreur est survenue", back: "Retour", read: "Lire", more: "Voir plus",
       new_article: "Nouvel article", new_quick: "Publication rapide", new_proj: "Nouvelle fiche projet", edit: "Modifier", del: "Supprimer", del_ask: "Supprimer définitivement ?",
-      draft: "Brouillon", published: "Publié", s_res: "Résultats", s_gallery: "Photos", s_tdr: "Document TDR", s_album: "Voir l'album photos", s_summary: "Résumé",
+      draft:"Brouillon", published: "Publié", scheduled: "Programmé", f_sched: "Programmer la publication (date et heure, facultatif)", s_res: "Résultats", s_gallery: "Photos", s_tdr: "Document TDR", s_album: "Voir l'album photos", s_summary: "Résumé",
       c_t: "Commentaires", c_none: "Pas encore de commentaire.", c_ph: "Ton commentaire...", c_send: "Publier mon commentaire", c_login: "Connecte-toi pour commenter.", c_wait: "Ton commentaire sera visible après validation.",
       c_pending: "En attente de validation", c_short: "Écris au moins 2 caractères.",
       m_t: "Commentaires à modérer", m_none: "Aucun commentaire en attente.", m_ok: "Approuver", m_no: "Rejeter", m_on: "sur",
@@ -21,7 +21,7 @@
       blog_t: "Blog & News", blog_p: "Articles, news and posts from the team.", proj_t: "Projects & Work", proj_p: "Projects we have led or supported.",
       none: "Nothing to show yet.", loading: "Loading...", err: "Something went wrong", back: "Back", read: "Read", more: "Show more",
       new_article: "New article", new_quick: "Quick post", new_proj: "New project sheet", edit: "Edit", del: "Delete", del_ask: "Delete permanently?",
-      draft: "Draft", published: "Published", s_res: "Results", s_gallery: "Photos", s_tdr: "ToR document", s_album: "See the photo album", s_summary: "Summary",
+      draft: "Draft", published: "Published", scheduled: "Scheduled", f_sched: "Schedule publication (date and time, optional)", s_res: "Results", s_gallery: "Photos", s_tdr: "ToR document", s_album: "See the photo album", s_summary: "Summary",
       c_t: "Comments", c_none: "No comments yet.", c_ph: "Your comment...", c_send: "Post my comment", c_login: "Log in to comment.", c_wait: "Your comment will show after approval.",
       c_pending: "Waiting for approval", c_short: "Write at least 2 characters.",
       m_t: "Comments to moderate", m_none: "No comment waiting.", m_ok: "Approve", m_no: "Reject", m_on: "on",
@@ -127,7 +127,7 @@
   function card(p) {
     var open = "#post-" + p.id;
     return '<div class="bl-card">' + (safeUrl(p.cover_url, true) ? '<a href="' + open + '"><img class="cv" loading="lazy" alt="" src="' + esc(p.cover_url) + '"></a>' : "") + '<div class="in"><div>' +
-      (isAdmin ? '<span class="bl-badge ' + p.status + '">' + t(p.status === "publie" ? "published" : "draft") + "</span> " : "") + '<span class="bl-meta">' + dfmt(p.published_at || p.created_at) + "</span></div><h3>" + esc(p.title) + "</h3><p>" + esc(p.excerpt) +
+      (isAdmin ? '<span class="bl-badge ' + p.status + '">' + t(p.status === "publie" ? (p.publish_at && new Date(p.publish_at) > new Date() ? "scheduled" : "published") : "draft") + "</span> " : "") + '<span class="bl-meta">' + dfmt(p.published_at || p.created_at) + "</span></div><h3>" + esc(p.title) + "</h3><p>" + esc(p.excerpt) +
       '</p><div class="bl-act"><a class="bl-btn" href="' + open + '">' + t("read") + "</a>" +
       (isAdmin ? '<button class="bl-btn ghost" type="button" data-edit="' + p.id + '">' + t("edit") + '</button><button class="bl-btn red" type="button" data-del="' + p.id + '">' + t("del") + "</button>" : "") + "</div></div></div>";
   }
@@ -135,7 +135,7 @@
     if (!wrap) return;
     wrap.innerHTML = "<h2>" + t(titleKey) + "</h2><p>" + t(introKey) + '</p><div id="bl-body">' + t("loading") + "</div>";
     await who();
-    var q = sb.from("posts").select("id,kind,title,excerpt,cover_url,status,published_at,created_at").in("kind", kinds).order("created_at", { ascending: false });
+    var q = sb.from("posts").select("id,kind,title,excerpt,cover_url,status,published_at,publish_at,created_at").in("kind", kinds).order("created_at", { ascending: false });
     var r = await q, rows = (r.data || []).slice(0, LIMIT);
     var html = isAdmin ? '<div class="bl-top">' + adminBtns.map(function (b) { return '<button class="bl-btn" type="button" data-new="' + b[0] + '">' + t(b[1]) + "</button>"; }).join("") + "</div>" : "";
     html += (isAdmin && kinds.indexOf("article") >= 0 ? '<div id="bl-mod"></div>' : "") + (rows.length ? '<div class="bl-grid">' + rows.map(card).join("") + "</div>" : "<p>" + t("none") + "</p>");
@@ -222,7 +222,7 @@
   function editor(kind, p, wrap) {
     var data = p || { kind: kind, title: "", excerpt: "", body: "", cover_url: "", gallery: [], results: "", tdr_url: "", album_url: "", status: "brouillon" };
     var gal = Array.isArray(data.gallery) ? data.gallery.slice() : [], cover = data.cover_url || "";
-    var rich = kind !== "rapide";
+    var rich = kind !== "rapide"; var whenVal = data.publish_at ? new Date(new Date(data.publish_at).getTime() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16) : "";
     var ov = document.createElement("div"); ov.className = "bl-ov"; ov.id = "bl-ov";
     ov.innerHTML = '<div class="bl-md"><h3>' + t(p ? "edit" : kind === "article" ? "new_article" : kind === "rapide" ? "new_quick" : "new_proj") + "</h3>" +
       "<label>" + t("f_title") + '<input class="bl-in" id="e-title" maxlength="200" value="' + esc(data.title) + '"></label>' +
@@ -234,7 +234,7 @@
         "<label>" + t("f_album") + '<input class="bl-in" id="e-album" placeholder="https://..." value="' + esc(data.album_url) + '"></label>' : "") +
       (rich ? "<label>" + t("f_body") + '</label><div class="bl-tb" id="e-tb">' + [["b", "tb_b", "B"], ["i", "tb_i", "I"], ["h2", "tb_h2", "H2"], ["h3", "tb_h3", "H3"], ["ul", "tb_ul", "&bull;"], ["ol", "tb_ol", "1."], ["q", "tb_q", "&ldquo;"], ["a", "tb_a", "&#128279;"], ["img", "tb_img", "&#128247;"], ["x", "tb_x", "Tx"]].map(function (b) { return '<button type="button" data-cmd="' + b[0] + '" title="' + t(b[1]) + '">' + b[2] + "</button>"; }).join("") + '</div><div class="bl-ed" id="e-body" contenteditable="true">' + sanitize(data.body) + '</div><input type="file" id="e-imgfile" accept="image/*" hidden>' : "") +
       "<label>" + t("f_status") + '<select class="bl-sl" id="e-status"><option value="brouillon"' + (data.status === "brouillon" ? " selected" : "") + ">" + t("draft") + '</option><option value="publie"' + (data.status === "publie" ? " selected" : "") + ">" + t("published") + "</option></select></label>" +
-      '<p class="bl-msg" id="e-msg" role="alert"></p><div class="bl-act"><button class="bl-btn" id="e-save" type="button">' + t("save") + '</button><button class="bl-btn ghost" id="e-close" type="button">' + t("close") + "</button></div></div>";
+     "<label>" + t("f_sched") + '<input class="bl-in" id="e-when" type="datetime-local" value="' + whenVal + '"></label><p class="bl-msg" id="e-msg" role="alert"></p><div class="bl-act"><button class="bl-btn" id="e-save" type="button">' + t("save") + '</button><button class="bl-btn ghost" id="e-close" type="button">' + t("close") + "</button></div></div>";
     ov.addEventListener("click", function (e) { if (e.target === ov) ov.remove(); });
     document.body.appendChild(ov);
     var msg = function (m, ok) { var x = $("e-msg"); x.className = "bl-msg" + (ok ? " ok" : ""); x.textContent = m || ""; };
@@ -270,7 +270,7 @@
       }
       if (el.id === "e-save") {
         var title = $("e-title").value.trim(); if (title.length < 2) { msg(t("t_err")); return; }
-        var row = { kind: kind, title: title, excerpt: $("e-excerpt").value.trim(), cover_url: cover, status: $("e-status").value, body: rich ? sanitize($("e-body").innerHTML) : "" };
+        var row = { kind: kind, title: title, excerpt: $("e-excerpt").value.trim(), cover_url: cover, status: $("e-status").value, publish_at: $("e-when").value ? new Date($("e-when").value).toISOString() : null, body: rich ? sanitize($("e-body").innerHTML) : "" };
         if (kind === "projet") { row.gallery = gal; row.results = $("e-results").value.trim(); row.tdr_url = safeUrl($("e-tdr").value); row.album_url = safeUrl($("e-album").value); }
         if (!p) { var me2 = (await sb.auth.getSession()).data.session; row.created_by = me2 ? me2.user.id : null; }
         el.disabled = true; msg("");
