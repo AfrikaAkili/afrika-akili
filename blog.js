@@ -123,7 +123,77 @@
     return sb.storage.from("media").getPublicUrl(path).data.publicUrl;
   }
 
-  /* ----- listes ----- */
+  /* ----- chiffres en spheres ----- */
+var STAT_MAX = 6;
+var st2 = document.createElement("style");
+st2.textContent =
+  ".bl-orbs{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:24px 14px;margin:24px 0 10px;justify-items:center}" +
+  ".bl-orb{text-align:center;width:100%;max-width:210px}" +
+  ".bl-ball{width:150px;height:150px;border-radius:50%;margin:0 auto 12px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:30px;background:radial-gradient(circle at 32% 28%,#9bebff 0%,#2f6bff 38%,#1d44d6 70%,#132ea3 100%);box-shadow:0 12px 30px rgba(29,68,214,.45),inset -10px -14px 26px rgba(8,20,90,.45),inset 8px 8px 18px rgba(255,255,255,.28);animation:blfloat 6s ease-in-out infinite}" +
+  ".bl-ball b{text-shadow:0 2px 6px rgba(0,20,90,.55);white-space:nowrap}" +
+  ".bl-ball.sm{font-size:21px}" +
+  ".bl-orb:first-child .bl-ball{outline:3px solid #d4a82a;outline-offset:4px}" +
+  ".bl-orb:nth-child(2) .bl-ball{animation-delay:-1.5s}.bl-orb:nth-child(3) .bl-ball{animation-delay:-3s}.bl-orb:nth-child(4) .bl-ball{animation-delay:-4.5s}" +
+  ".bl-orb span{display:block;font-size:13px;line-height:1.4;opacity:.85}" +
+  "@keyframes blfloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}" +
+  "@media (prefers-reduced-motion:reduce){.bl-ball{animation:none}}" +
+  "@media (max-width:560px){.bl-ball{width:128px;height:128px;font-size:26px}.bl-ball.sm{font-size:18px}}";
+document.head.appendChild(st2);
+
+function countUp(el) {
+  var raw = el.getAttribute("data-v") || "", m = raw.match(/^(\d+(?:[.,]\d+)?)(.*)$/);
+  if (!m || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)) { el.textContent = raw; return; }
+  var dec = (m[1].split(/[.,]/)[1] || "").length, sep = m[1].indexOf(",") >= 0 ? "," : ".", end = parseFloat(m[1].replace(",", ".")), t0 = null;
+  function step(ts) {
+    if (!t0) t0 = ts;
+    var k = Math.min(1, (ts - t0) / 1200);
+    el.textContent = (end * (1 - Math.pow(1 - k, 3))).toFixed(dec).replace(".", sep) + m[2];
+    if (k < 1) requestAnimationFrame(step); else el.textContent = raw;
+  }
+  requestAnimationFrame(step);
+}
+function orbsAnim(box) {
+  if (!("IntersectionObserver" in window)) return;
+  var io = new IntersectionObserver(function (es) { es.forEach(function (en) { if (en.isIntersecting) { io.unobserve(en.target); countUp(en.target); } }); }, { threshold: 0.4 });
+  box.querySelectorAll(".bl-num").forEach(function (n) { io.observe(n); });
+}
+async function loadStats() {
+  var box = $("bl-stats"); if (!box) return;
+  var r = await sb.from("site_stats").select("id,value,label_fr,label_en").order("id");
+  var rows = (r.data || []).filter(function (x) { return String(x.value || "").trim() !== ""; }), en = L() === "en";
+  var h = rows.length ? '<div class="bl-orbs">' + rows.map(function (x) {
+    var v = String(x.value).trim(), lab = en ? (x.label_en || x.label_fr) : (x.label_fr || x.label_en);
+    return '<div class="bl-orb"><div class="bl-ball' + (v.length > 6 ? " sm" : "") + '"><b class="bl-num" data-v="' + esc(v) + '">' + esc(v) + "</b></div><span>" + esc(lab) + "</span></div>";
+  }).join("") + "</div>" : "";
+  if (isAdmin) h += '<div class="bl-act"><button class="bl-btn ghost" type="button" data-stats="1">' + t("st_edit") + "</button></div>";
+  box.innerHTML = h; orbsAnim(box);
+}
+async function statsEditor() {
+  var r = await sb.from("site_stats").select("id,value,label_fr,label_en").order("id"), byId = {};
+  (r.data || []).forEach(function (x) { byId[x.id] = x; });
+  var ov = document.createElement("div"); ov.className = "bl-ov";
+  var h = '<div class="bl-md"><h3>' + t("st_edit") + "</h3><p>" + t("st_help") + "</p>";
+  for (var i = 1; i <= STAT_MAX; i++) {
+    var x = byId[i] || { value: "", label_fr: "", label_en: "" };
+    h += '<div class="bl-sec"><strong>#' + i + "</strong><label>" + t("st_val") + '<input class="bl-in" id="s-v' + i + '" maxlength="12" value="' + esc(x.value) + '"></label><label>' + t("st_fr") + '<input class="bl-in" id="s-f' + i + '" maxlength="90" value="' + esc(x.label_fr) + '"></label><label>' + t("st_en") + '<input class="bl-in" id="s-e' + i + '" maxlength="90" value="' + esc(x.label_en) + '"></label></div>';
+  }
+  h += '<p class="bl-msg" id="s-msg" role="alert"></p><div class="bl-act"><button class="bl-btn" id="s-save" type="button">' + t("save") + '</button><button class="bl-btn ghost" id="s-close" type="button">' + t("close") + "</button></div></div>";
+  ov.innerHTML = h;
+  ov.addEventListener("click", async function (e) {
+    if (e.target === ov) return ov.remove();
+    var el = e.target.closest ? e.target.closest("button") : null; if (!el) return;
+    if (el.id === "s-close") return ov.remove();
+    if (el.id === "s-save") {
+      var rows = [];
+      for (var j = 1; j <= STAT_MAX; j++) rows.push({ id: j, value: $("s-v" + j).value.trim(), label_fr: $("s-f" + j).value.trim(), label_en: $("s-e" + j).value.trim() });
+      el.disabled = true;
+      var res = await sb.from("site_stats").upsert(rows);
+      if (res.error) { $("s-msg").textContent = t("err") + " (" + res.error.message + ")"; el.disabled = false; return; }
+      ov.remove(); loadStats();
+    }
+  });
+  document.body.appendChild(ov);
+}/* ----- listes ----- */
   function card(p) {
     var open = "#post-" + p.id;
     return '<div class="bl-card">' + (safeUrl(p.cover_url, true) ? '<a href="' + open + '"><img class="cv" loading="lazy" alt="" src="' + esc(p.cover_url) + '"></a>' : "") + '<div class="in"><div>' +
@@ -133,9 +203,9 @@
   }
   async function showList(kinds, wrap, titleKey, introKey, adminBtns) {
     if (!wrap) return;
-    wrap.innerHTML = "<h2>" + t(titleKey) + "</h2><p>" + t(introKey) + '</p><div id="bl-body">' + t("loading") + "</div>";
+    wrap.innerHTML = "<h2>" + t(titleKey) + "</h2><p>" + t(introKey) + '</p>' + (kinds.indexOf("projet") >= 0 ? '<div id="bl-stats"></div>' : "") + '<div id="bl-body">' + t("loading") + "</div>";
     await who();
-    var q = sb.from("posts").select("id,kind,title,excerpt,cover_url,status,published_at,publish_at,created_at").in("kind", kinds).order("created_at", { ascending: false });
+    if (kinds.indexOf("projet") >= 0) loadStats(); var q = sb.from("posts").select("id,kind,title,excerpt,cover_url,status,published_at,publish_at,created_at").in("kind", kinds).order("created_at", { ascending: false });
     var r = await q, rows = (r.data || []).slice(0, LIMIT);
     var html = isAdmin ? '<div class="bl-top">' + adminBtns.map(function (b) { return '<button class="bl-btn" type="button" data-new="' + b[0] + '">' + t(b[1]) + "</button>"; }).join("") + "</div>" : "";
     html += (isAdmin && kinds.indexOf("article") >= 0 ? '<div id="bl-mod"></div>' : "") + (rows.length ? '<div class="bl-grid">' + rows.map(card).join("") + "</div>" : "<p>" + t("none") + "</p>");
@@ -147,7 +217,7 @@
     wrap.addEventListener("click", async function (ev) {
       var b = ev.target.closest ? ev.target.closest("button") : null; if (!b) return;
       try {
-        if (b.hasAttribute("data-new")) return editor(b.getAttribute("data-new"), null, wrap);
+        if (b.hasAttribute("data-stats")) return statsEditor(); if (b.hasAttribute("data-new")) return editor(b.getAttribute("data-new"), null, wrap);
         if (b.hasAttribute("data-edit")) { var r = await sb.from("posts").select("*").eq("id", Number(b.getAttribute("data-edit"))).maybeSingle(); if (r.data) editor(r.data.kind, r.data, wrap); return; }
         if (b.hasAttribute("data-del")) { if (!window.confirm(t("del_ask"))) return; var d = await sb.from("posts").delete().eq("id", Number(b.getAttribute("data-del"))); if (d.error) alert(t("err")); else refresh(); return; }
         if (b.hasAttribute("data-mod")) {
