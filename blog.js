@@ -15,7 +15,7 @@
       f_title: "Titre", f_excerpt: "Résumé court", f_quick: "Texte (500 caractères maximum)", f_body: "Contenu", f_cover: "Image de couverture", f_gallery: "Photos du projet", f_results: "Résultats",
       f_tdr: "Document TDR (PDF ou lien)", f_album: "Lien de l'album photos", f_status: "Statut", f_up: "Choisir un fichier", f_remove: "Retirer", save: "Enregistrer", close: "Fermer",
       up_busy: "Envoi en cours...", up_err: "Envoi impossible (image ou PDF de 10 Mo maximum).", t_err: "Le titre est obligatoire (2 caractères minimum).", link_ask: "Adresse du lien (https://...)",
-      tb_b: "Gras", tb_i: "Italique", tb_h2: "Titre", tb_h3: "Sous-titre", tb_ul: "Liste", tb_ol: "Liste numérotée", tb_q: "Citation", tb_a: "Lien", tb_img: "Image", tb_x: "Effacer la mise en forme"
+      tb_b: "Gras", tb_i: "Italique", tb_h2: "Titre", tb_h3: "Sous-titre", tb_ul: "Liste", tb_ol: "Liste numérotée", tb_q: "Citation", tb_a: "Lien", tb_img: "Image", tb_x: "Effacer la mise en forme", st_edit: "Modifier les chiffres", st_help: "Laisse la valeur vide pour masquer une sphère.", st_val: "Valeur (exemple : 12+)", st_fr: "Texte en français", st_en: "Texte en anglais"
     },
     en: {
       blog_t: "Blog & News", blog_p: "Articles, news and posts from the team.", proj_t: "Projects & Work", proj_p: "Projects we have led or supported.",
