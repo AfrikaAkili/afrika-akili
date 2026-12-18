@@ -28,7 +28,7 @@
       f_title: "Title", f_excerpt: "Short summary", f_quick: "Text (500 characters maximum)", f_body: "Content", f_cover: "Cover image", f_gallery: "Project photos", f_results: "Results",
       f_tdr: "ToR document (PDF or link)", f_album: "Photo album link", f_status: "Status", f_up: "Choose a file", f_remove: "Remove", save: "Save", close: "Close",
       up_busy: "Uploading...", up_err: "Upload failed (image or PDF, 10 MB maximum).", t_err: "A title is required (2 characters minimum).", link_ask: "Link address (https://...)",
-      tb_b: "Bold", tb_i: "Italic", tb_h2: "Heading", tb_h3: "Subheading", tb_ul: "List", tb_ol: "Numbered list", tb_q: "Quote", tb_a: "Link", tb_img: "Image", tb_x: "Clear formatting"
+      tb_b: "Bold", tb_i: "Italic", tb_h2: "Heading", tb_h3: "Subheading", tb_ul: "List", tb_ol: "Numbered list", tb_q: "Quote", tb_a: "Link", tb_img: "Image",tb_x: "Clear formatting", st_edit: "Edit the figures", st_help: "Leave the value empty to hide a sphere.", st_val: "Value (example: 12+)", st_fr: "French text", st_en: "English text"
     }
   };
   function L() { return document.documentElement.lang === "en" ? "en" : "fr"; }
