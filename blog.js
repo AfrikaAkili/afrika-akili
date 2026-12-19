@@ -31,6 +31,7 @@
       tb_b: "Bold", tb_i: "Italic", tb_h2: "Heading", tb_h3: "Subheading", tb_ul: "List", tb_ol: "Numbered list", tb_q: "Quote", tb_a: "Link", tb_img: "Image",tb_x: "Clear formatting", st_edit: "Edit the figures", st_help: "Leave the value empty to hide a sphere.", st_val: "Value (example: 12+)", st_fr: "French text", st_en: "English text"
     }
   };
+  D.fr.f_album = "Lien de la vidéo (Facebook, YouTube...) ou de l'album photos"; D.fr.s_album = "Voir la vidéo ou l'album photos"; D.en.f_album = "Video link (Facebook, YouTube...) or photo album link"; D.en.s_album = "Watch the video or see the photo album";
   function L() { return document.documentElement.lang === "en" ? "en" : "fr"; }
   function t(k) { return D[L()][k] || k; }
   function $(id) { return document.getElementById(id); }
@@ -83,7 +84,8 @@
     ".bl-ed{min-height:220px;padding:12px;background:var(--bg);color:var(--text);border:1px solid var(--line);border-top:0;border-radius:0 0 8px 8px;font-weight:400;line-height:1.6;outline:none}.bl-ed img{max-width:100%}" +
     ".bl-thumbs{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.bl-thumbs div{position:relative}.bl-thumbs img{width:90px;height:90px;object-fit:cover;border-radius:8px;display:block}.bl-thumbs button{position:absolute;top:2px;right:2px;border:0;border-radius:50%;width:22px;height:22px;background:#c0392b;color:#fff;cursor:pointer}" +
     ".bl-two{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media (max-width:560px){.bl-two{grid-template-columns:1fr}}" + ".bl-grid.bl-mas{display:block;column-width:240px;column-gap:16px}.bl-grid.bl-mas .bl-card{break-inside:avoid;margin:0 0 16px}.bl-card.k-projet img.cv{aspect-ratio:auto;height:auto}";
-  document.head.appendChild(st);
+ st.textContent += '.bl-vid{position:relative;display:block}.bl-play{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;background:rgba(29,68,214,.88);box-shadow:0 4px 14px rgba(0,0,0,.35)}.bl-play:after{content:"";position:absolute;left:22px;top:16px;border-style:solid;border-width:12px 0 12px 19px;border-color:transparent transparent transparent #fff}';
+document.head.appendChild(st);
 
   /* ----- vues ----- */
   var main = document.querySelector("main");
@@ -194,9 +196,19 @@ async function statsEditor() {
   });
   document.body.appendChild(ov);
 }/* ----- listes ----- */
-  function card(p) {
+  var VID = /^https?:\/\/([a-z0-9-]+\.)?(facebook\.com|fb\.watch|fb\.com|youtube\.com|youtu\.be|tiktok\.com|instagram\.com)\//i;
+function ytThumb(u) { var m = String(u).match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|shorts\/|embed\/))([\w-]{11})/); return m ? "https://img.youtube.com/vi/" + m[1] + "/hqdefault.jpg" : ""; }
+function coverHtml(p, open) {
+  var vid = safeUrl(p.album_url, true) && VID.test(p.album_url) ? p.album_url : "";
+  var img = safeUrl(p.cover_url, true) ? p.cover_url : (vid ? ytThumb(vid) : "");
+  if (!img) return "";
+  var tag = '<img class="cv" loading="lazy" alt="" src="' + esc(img) + '">';
+  if (!vid) return '<a href="' + open + '">' + tag + "</a>";
+  return '<a class="bl-vid" href="' + esc(vid) + '" target="_blank" rel="noopener noreferrer">' + tag + '<span class="bl-play" aria-hidden="true"></span></a>';
+}
+function card(p) {
     var open = "#post-" + p.id;
-    return '<div class="bl-card k-' + p.kind + '">' + (safeUrl(p.cover_url, true) ? '<a href="' + open + '"><img class="cv" loading="lazy" alt="" src="' + esc(p.cover_url) + '"></a>' : "") + '<div class="in"><div>' +
+    return '<div class="bl-card k-' + p.kind + '">' + coverHtml(p, open) + '<div class="in"><div>' +
       (isAdmin ? '<span class="bl-badge ' + p.status + '">' + t(p.status === "publie" ? (p.publish_at && new Date(p.publish_at) > new Date() ? "scheduled" : "published") : "draft") + "</span> " : "") + '<span class="bl-meta">' + dfmt(p.published_at || p.created_at) + "</span></div><h3>" + esc(p.title) + "</h3><p>" + esc(p.excerpt) +
       '</p><div class="bl-act"><a class="bl-btn" href="' + open + '">' + t("read") + "</a>" +
       (isAdmin ? '<button class="bl-btn ghost" type="button" data-edit="' + p.id + '">' + t("edit") + '</button><button class="bl-btn red" type="button" data-del="' + p.id + '">' + t("del") + "</button>" : "") + "</div></div></div>";
@@ -205,7 +217,7 @@ async function statsEditor() {
     if (!wrap) return;
     wrap.innerHTML = "<h2>" + t(titleKey) + "</h2><p>" + t(introKey) + '</p>' + (kinds.indexOf("projet") >= 0 ? '<div id="bl-stats"></div>' : "") + '<div id="bl-body">' + t("loading") + "</div>";
     await who();
-    if (kinds.indexOf("projet") >= 0) loadStats(); var q = sb.from("posts").select("id,kind,title,excerpt,cover_url,status,published_at,publish_at,created_at").in("kind", kinds).order("created_at", { ascending: false });
+    if (kinds.indexOf("projet") >= 0) loadStats(); var q = sb.from("posts").select("id,kind,title,excerpt,cover_url,album_url,status,published_at,publish_at,created_at").in("kind", kinds).order("created_at", { ascending: false });
     var r = await q, rows = (r.data || []).slice(0, LIMIT);
     var html = isAdmin ? '<div class="bl-top">' + adminBtns.map(function (b) { return '<button class="bl-btn" type="button" data-new="' + b[0] + '">' + t(b[1]) + "</button>"; }).join("") + "</div>" : "";
     html += (isAdmin && kinds.indexOf("article") >= 0 ? '<div id="bl-mod"></div>' : "") + (rows.length ? '<div class="bl-grid' + (kinds.indexOf("projet") >= 0 ? " bl-mas" : "") + '">' + rows.map(card).join("") + "</div>" : "<p>" + t("none") + "</p>");
